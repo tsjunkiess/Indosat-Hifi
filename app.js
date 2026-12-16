@@ -644,20 +644,93 @@
     function parseTable(raw) {
       const rows = [];
       let bad = 0;
-      for (const line of raw.split(/\r?\n/)) {
-        if (!line.trim() || /^\s*\|?[\s:|\-]+$/.test(line)) continue;
-        let cells = line.includes('\t') ? line.split('\t') : line.includes('|') ? line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/) : line.trim().split(/ {2,}/);
-        cells = cells.map((x) => x.trim());
-        const t = cells.findIndex((x) => /^DIG\d+$/i.test(x));
-        const f = cells.findIndex((x) => /^FH_\d+$/i.test(x));
-        let r = null;
-        if (cells.length === 5 && t === 0 && f === 2) r = cells;
-        else if (t >= 0 && f > t + 3) {
-          const phones = cells.slice(t + 4, f).filter((x) => /^(?:\+?62\d{7,13}|0\d{8,13}|\d+[.,]\d+E\+?\d+)$/i.test(x));
-          if (phones.length >= 2) r = [cells[t], cells[t + 3], cells[f], ...phones.slice(-2)];
+      const isTicket = (x) => /^DIG\d+\b/i.test(str(x));
+      const isFh = (x) => /^FH_\d+\b/i.test(str(x));
+      const isDurUnit = (x) => /^(?:hours?|hrs?|jam)$/i.test(str(x));
+      const normPhone = (x) => {
+        const t = str(x);
+        if (/^\d+(?:[.,]\d+)?e[+-]?\d+$/i.test(t)) {
+          const n = Number(t.replace(',', '.'));
+          if (Number.isSafeInteger(n) && n > 0) return String(n);
         }
+        return t.replace(/[^\d+]/g, '');
+      };
+      const validPhone = (x) => /^(?:\+?62\d{7,15}|0\d{8,15}|\d{9,15})$/.test(str(x));
+      const splitPhones = (arr) => {
+        const out = [];
+        for (const rawCell of arr) {
+          const cell = str(rawCell);
+          if (!cell) continue;
+          for (const part of cell.split(/\s*\/\s*/)) {
+            const p = normPhone(part);
+            if (validPhone(p)) out.push(p);
+          }
+        }
+        return out;
+      };
+      const phoneRe = /(?:\+?62|0)\d{7,15}(?:\s*\/\s*(?:\+?62|0)\d{7,15})?|\d+[.,]\d+E\+?\d+/gi;
+
+      for (const rawLine of raw.split(/\r?\n/)) {
+        const line = str(rawLine);
+        if (!line || /^\s*\|?[\s:|\-]+$/.test(line)) continue;
+        const normLine = line.replace(/[\u2014\u2013\-]/g, ' ');
+        const tokens = normLine.trim().split(/\s+/).filter(Boolean);
+        const tokenTicket = tokens.findIndex(isTicket);
+        const tokenFh = tokens.findIndex(isFh);
+        if (/^(tiket\s*id|ticket\s*id)\b/i.test(line.trim()) && tokenTicket < 0 && tokenFh < 0) continue;
+
+        let cells = line.includes('\t') ? line.split('\t') : line.includes('|') ? line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/) : line.trim().split(/ {2,}/);
+        cells = cells.map(str).filter((x, i, a) => !(a.length > 1 && x === ''));
+        if (!cells.length || cells.every((c) => /^:?-+:?$/.test(c))) continue;
+        if (/^(tiket\s*id|ticket\s*id)$/i.test(cells[0])) continue;
+
+        const t = cells.findIndex(isTicket);
+        const f = cells.findIndex(isFh);
+        let r = null;
+
+        if (cells.length === 5 && t === 0 && f === 2) {
+          r = cells;
+        }
+
+        if (!r && t >= 0 && f > t + 3) {
+          const phoneCells = cells.slice(t + 4, f).filter((x) => validPhone(normPhone(x)) || /^\d+[.,]\d+E\+?\d+$/i.test(str(x)));
+          const phones = splitPhones(phoneCells);
+          if (phones.length >= 2) r = [cells[t], cells[t + 3], cells[f], phones[phones.length - 2], phones[phones.length - 1]];
+          else if (phones.length === 1) r = [cells[t], cells[t + 3], cells[f], phones[0], phones[0]];
+        }
+
+        if (!r && tokenTicket >= 0 && tokenFh >= 0 && tokenTicket !== tokenFh) {
+          const ticketVal = tokens[tokenTicket];
+          const fhVal = tokens[tokenFh];
+          const durIdx = new Set();
+          for (let i = 0; i < tokens.length; i++) {
+            if (/^\d+$/.test(tokens[i]) && isDurUnit(tokens[i + 1])) { durIdx.add(i); durIdx.add(i + 1); }
+            if (/^\d+\s*(?:hours?|hrs?|jam)$/i.test(tokens[i])) durIdx.add(i);
+          }
+          let masked = normLine.replace(ticketVal, ' ').replace(fhVal, ' ');
+          const durMatch = masked.match(/\b\d+\s*(?:hours?|hrs?|jam)\b/i);
+          if (durMatch) masked = masked.replace(durMatch[0], ' ');
+          const phones = splitPhones((masked.match(phoneRe) || []));
+          const firstPhoneIdx = tokens.findIndex((tok, i) => i > tokenFh && !durIdx.has(i) && (validPhone(normPhone(tok)) || tok === '/'));
+          const nameEnd = firstPhoneIdx >= 0 ? firstPhoneIdx : tokens.length;
+          const nameTokens = [];
+          for (let i = tokenFh + 1; i < nameEnd; i++) {
+            if (i === tokenTicket || i === tokenFh || durIdx.has(i)) continue;
+            const tok = tokens[i];
+            if (tok === '/' || tok === '|') continue;
+            if (validPhone(normPhone(tok)) || /^\d+[.,]\d+E\+?\d+$/i.test(tok)) continue;
+            nameTokens.push(tok);
+          }
+          const name = nameTokens.join(' ').trim();
+          if (name) {
+            const wa1 = phones[0] || '';
+            const wa2 = phones[1] || phones[0] || '';
+            r = [ticketVal, name, fhVal, wa1, wa2];
+          }
+        }
+
         if (!r) { bad++; continue; }
-        rows.push(r);
+        rows.push(r.map(str));
       }
       return { rows, bad };
     }
