@@ -1,0 +1,22 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const src = fs.readFileSync(require('node:path').join(__dirname,'../app.js'),'utf8');
+const code = src.slice(src.indexOf('    // ---------- Extractor ----------'),src.indexOf('    const serialize'));
+const api = new Function('const str = v => String(v ?? "").trim();\n'+code+'\n'+ 'function rowKeys(r){return [r[0],r[2]].map(v=>cellText(v).toUpperCase()).filter(Boolean)}; return {parseExtract,searchIds,setRows:r=>result=r};')();
+const expected=['DIG0035844032','Example Customer','FH_12228263','6281317765553','6281317765553'];
+const [t,n,b,p,q]=expected;
+const full=Array(39).fill(''); [full[6],full[9],full[38],full[32],full[33]]=[t,n,b,p,q];
+const head=Array(39).fill(''); [head[6],head[9],head[38],head[32],head[33]]=['TICKET','Customer Name','FHID','Phone','WhatsApp'];
+const md=`| ${t} | ${b} | ${n} | ${p} / ${q} | 022 hours |\n| --- | --- | --- | --- | --- |`;
+const profile=`**Nama Pelanggan:** ${n}\n\n**Selular 1:** ${p}\n\n**Nomor WA:** ${q}\n\n**Billing ID:** ${b}`;
+const cases=[['Excel header',head.join('\t')+'\n'+full.join('\t'),expected],['Excel no header',full.join('\t'),expected],['compact',expected.join('\t'),expected],['hours',`${t} ${b} ${n} ${p} / ${q} 022 hours`,expected],['profile',profile,['',n,b,p,q]],['markdown',md,expected],['date ticket',`2026-12-123456 ${b} ${n} ${p} / ${q} 022 hours`,['2026-12-123456',n,b,p,q]],['compact header','Tiket ID\tNama\tBilling ID\tWA 1\tWA 2\n'+expected.join('\t'),expected]];
+for(const [label,input,want] of cases){const got=api.parseExtract(input);assert.deepEqual(got.rows,[want],label);assert.equal(got.bad,0,label);console.log('PASS',label)}
+api.setRows([expected]); assert.deepEqual(api.searchIds(md),[t]); assert.deepEqual(api.searchIds(profile),[b]); assert.deepEqual(api.searchIds(t+'\n'+b),[t,b]);
+api.setRows([['',n,b,p,q]]); assert.deepEqual(api.searchIds(md),[b]);
+console.log('PASS search Markdown, profile, ID list, billing fallback');
+const many=Array.from({length:41},(_,i)=>[`DIG${String(35844032+i).padStart(10,'0')}`,`Example ${i}`,`FH_${12228263+i}`,p,i%2?q:'6281234567890']);
+const table=many.map((r,i)=>`| ${r[0]} | ${r[2]} | ${r[1]} | ${r[3]} / ${r[4]} | 022 hours |${i===0?'\n| --- | --- | --- | --- | --- |':''}`).join('\n');
+assert.deepEqual(api.parseExtract(table).rows,many); api.setRows(many); assert.equal(api.searchIds(table).length,41); assert.deepEqual(api.searchIds(table),many.map(r=>r[0]));
+const multi=full.slice(); multi[10]='"line one\nline two"'; assert.deepEqual(api.parseExtract(head.join('\t')+'\n'+multi.join('\t')).rows,[expected]);
+assert.equal(api.parseExtract(profile+'\n\n'+profile).rows.length,2);
+console.log('PASS 41-row Markdown, multiline Excel, multiple profiles');

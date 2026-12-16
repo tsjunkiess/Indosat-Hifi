@@ -30,6 +30,32 @@
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
+  let toastTimer = 0;
+  function showToast(message, failed = false) {
+    const toast = $('copyToast');
+    if (!toast) return;
+    $('copyToastText').textContent = message;
+    toast.classList.toggle('error', failed);
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+  async function copyWithToast(text, count, statusId, fallbackId) {
+    const amount = count + ' data';
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('Clipboard API unavailable');
+      await navigator.clipboard.writeText(text);
+      if ($(statusId)) $(statusId).textContent = 'Data berhasil disalin · ' + amount + '.';
+      showToast('Data berhasil disalin · ' + amount);
+      return true;
+    } catch (e) {
+      const f = $(fallbackId);
+      if (f) { f.hidden = false; f.value = text; f.focus(); f.select(); }
+      if ($(statusId)) $(statusId).textContent = 'Gagal menyalin ' + amount + '. Tekan Ctrl+C untuk menyalin manual.';
+      showToast('Gagal menyalin data · ' + amount, true);
+      return false;
+    }
+  }
 
   // ---------- Date / Time ----------
   function dateLabel(v) {
@@ -81,6 +107,7 @@
   let processed = new Set();
   const STORAGE_KEY = 'hifi-dispatch-v2';
   const TEMPLATE_KEY = 'hifi-message-templates';
+  const WA_PREF_KEY = 'hifi-wa-choice';
 
   function defaultRow(item) {
     const o = item || {};
@@ -163,7 +190,15 @@
   function valid(r) {
     return !!(r && str(r.ticket) && str(r.name) && phoneOf(r) && dateLabel(r.date) !== '[Pilih tanggal]' && timeValue(r.start) && timeValue(r.end) && r.start < r.end);
   }
-  function waUrl(r) { return `https://wa.me/${phoneOf(r)}?text=${encodeURIComponent(message(r))}`; }
+  function waLinks() {
+    const phone = phoneOf(data[current]);
+    const query = 'phone=' + encodeURIComponent(phone) + '&text=' + encodeURIComponent($('preview').textContent.trim());
+    return {
+      phone,
+      web: 'https://web.whatsapp.com/send?' + query,
+      desktop: 'whatsapp://send?' + query
+    };
+  }
 
   function hint(t) { $('actionHint').textContent = t || ''; }
   // ---------- Rendering ----------
@@ -208,7 +243,7 @@
     $('copyBtn').disabled = !r; $('copyDataBtn').disabled = !r;
     const canWa = !!phoneOf(r);
     $('waBtn').disabled = !r;
-    $('waBtn').title = canWa ? waUrl(r) : 'Nomor WA belum valid. Isi WA 1/WA 2 dengan format 628... atau 08...';
+    $('waBtn').title = canWa ? 'Nomor WA: ' + phoneOf(r) : 'Nomor WA belum valid. Isi WA 1/WA 2 dengan format 628... atau 08...';
     $('statusBtn').disabled = !r;
     const isSent = processed.has(current);
     $('statusBtn').textContent = isSent ? 'Sudah dikirim \u2713' : 'Belum dikirim';
@@ -263,14 +298,69 @@
   }
   function copied(btn) { if (!btn) return; const old = btn.dataset.label || btn.textContent; btn.dataset.label = old; btn.textContent = 'Tersalin \u2713'; setTimeout(() => { btn.textContent = old; delete btn.dataset.label; }, 1300); }
 
+  function getWaPref() {
+    try {
+      const v = localStorage.getItem(WA_PREF_KEY);
+      return v === 'web' || v === 'desktop' ? v : 'ask';
+    } catch (e) { return 'ask'; }
+  }
+  function setWaPref(v) {
+    try {
+      if (v === 'web' || v === 'desktop') localStorage.setItem(WA_PREF_KEY, v);
+      else localStorage.removeItem(WA_PREF_KEY);
+    } catch (e) { hint('Preferensi WhatsApp tidak dapat disimpan di browser ini.'); }
+  }
+  function syncWaPref() {
+    const pref = getWaPref();
+    $('waRemember').checked = pref !== 'ask';
+    $('waWebBadge').hidden = pref !== 'web';
+    $('waDesktopBadge').hidden = pref !== 'desktop';
+    document.querySelectorAll('input[name="waPref"]').forEach((el) => { el.checked = el.value === pref; });
+    return pref;
+  }
   function openWa() {
     const r = data[current]; if (!r) return;
     if (!phoneOf(r)) { hint('Nomor WA tidak valid. Isi WA 1/WA 2 dengan format 628... atau 08...'); return; }
-    const url = waUrl(r); let w = null;
-    try { w = window.open(url, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } } catch (e) {}
+    const links = waLinks();
+    const pref = syncWaPref();
+    $('waRecipient').textContent = (r.name || 'Tanpa nama') + ' \u00B7 ' + links.phone;
+    $('waFallback').hidden = true;
+    $('waFallback').querySelector('span').textContent = 'WhatsApp Desktop tidak terbuka? ';
+    $('waSettings').hidden = true;
+    $('waSettingsToggle').textContent = 'Ubah preferensi';
+    if (!$('waDialog').open) $('waDialog').showModal();
+    $(pref === 'desktop' ? 'waDesktopChoice' : 'waWebChoice').focus();
+  }
+  function openWaTarget(kind) {
+    const links = waLinks();
+    if (!links.phone) return;
+    setWaPref($('waRemember').checked ? kind : 'ask');
+    syncWaPref();
     save(); stats(); preview();
-    if (w) { hint('Tab WhatsApp dibuka. Klik tombol status setelah pesan terkirim.'); return; }
-    if (confirm('Popup diblokir browser. Buka WhatsApp di tab ini?')) location.href = url;
+    if (kind === 'web') {
+      let w = null;
+      try { w = window.open(links.web, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } } catch (e) {}
+      if (w) {
+        $('waDialog').close();
+        hint('WhatsApp Web dibuka. Konfirmasi pengiriman tetap manual.');
+      } else {
+        $('waFallback').hidden = false;
+        $('waFallback').querySelector('span').textContent = 'Tab WhatsApp Web diblokir browser. Buka manual: ';
+        hint('Popup diblokir. Gunakan tombol WhatsApp Web di bawah.');
+      }
+      return;
+    }
+    try { window.location.href = links.desktop; } catch (e) {}
+    $('waFallback').hidden = false;
+    $('waFallback').querySelector('span').textContent = 'WhatsApp Desktop tidak terbuka? ';
+    hint('WhatsApp Desktop dibuka. Jika tidak tersedia, gunakan WhatsApp Web di bawah.');
+  }
+  function openWaWebFallback() {
+    const links = waLinks();
+    if (!links.phone) return;
+    let w = null;
+    try { w = window.open(links.web, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } } catch (e) {}
+    if (w) { $('waDialog').close(); hint('WhatsApp Web dibuka. Konfirmasi pengiriman tetap manual.'); }
     else hint('Popup diblokir. Izinkan popup untuk halaman ini, lalu coba lagi.');
   }
 
@@ -489,6 +579,35 @@
     $('copyBtn').addEventListener('click', () => { const r = data[current]; if (r) copyText(message(r), $('copyBtn')); });
     $('copyDataBtn').addEventListener('click', () => { const r = data[current]; if (r) copyText([r.name, r.customer, r.ticket].join('\t'), $('copyDataBtn')); });
     $('waBtn').addEventListener('click', openWa);
+    $('waWebChoice').addEventListener('click', () => openWaTarget('web'));
+    $('waDesktopChoice').addEventListener('click', () => openWaTarget('desktop'));
+    $('waFallbackWeb').addEventListener('click', openWaWebFallback);
+    $('waRemember').addEventListener('change', () => {
+      if (!$('waRemember').checked) { setWaPref('ask'); syncWaPref(); }
+    });
+    $('waSettingsToggle').addEventListener('click', () => {
+      const box = $('waSettings');
+      box.hidden = !box.hidden;
+      $('waSettingsToggle').textContent = box.hidden ? 'Ubah preferensi' : 'Sembunyikan';
+      if (!box.hidden) syncWaPref();
+    });
+    $('waPrefCancel').addEventListener('click', () => {
+      $('waSettings').hidden = true;
+      $('waSettingsToggle').textContent = 'Ubah preferensi';
+      syncWaPref();
+    });
+    $('waPrefSave').addEventListener('click', () => {
+      const checked = document.querySelector('input[name="waPref"]:checked');
+      const pref = checked ? checked.value : 'ask';
+      setWaPref(pref);
+      syncWaPref();
+      $('waSettings').hidden = true;
+      $('waSettingsToggle').textContent = 'Ubah preferensi';
+      hint(pref === 'ask' ? 'Preferensi WhatsApp: selalu tanya.' : 'Preferensi WhatsApp: ' + (pref === 'web' ? 'WhatsApp Web' : 'WhatsApp Desktop'));
+    });
+    $('waCloseX').addEventListener('click', () => $('waDialog').close());
+    $('waCancel').addEventListener('click', () => $('waDialog').close());
+    $('waDialog').addEventListener('click', (e) => { if (e.target === $('waDialog')) $('waDialog').close(); });
     $('statusBtn').addEventListener('click', () => {
       if (!data[current]) return;
       if (processed.has(current)) processed.delete(current); else processed.add(current);
@@ -541,6 +660,7 @@
     const workspace = $('secretWorkspace');
     const fields = ['secretA', 'secretB', 'secretC'].map($);
     let clean = [];
+    let duplicate = [];
     const storageKey = 'hifi-secret-daily-v1';
     let activeDate = '';
 
@@ -552,22 +672,30 @@
       const b = new Set(parseIds(fields[1].value).map(key));
       const seen = new Set();
       clean = [];
+      duplicate = [];
       let dup = 0;
       const out = $('secretResults');
       out.replaceChildren();
       for (const id of parseIds(fields[2].value)) {
         const k = key(id);
+        const repeated = seen.has(k);
         const where = [a.has(k) ? 'Konfirmasi' : '', b.has(k) ? 'Satset' : ''].filter(Boolean);
-        if (seen.has(k)) where.push('Cek berulang');
+        if (repeated) where.push('Cek berulang');
         seen.add(k);
         const row = document.createElement('div');
         row.className = where.length ? 'secret-dup' : 'secret-ok';
         row.textContent = id + (where.length ? ' \u00B7 ' + where.join(', ') : ' \u00B7 Baru');
         out.append(row);
-        if (where.length) dup++; else clean.push(id);
+        if (where.length) {
+          dup++;
+          if (!repeated) duplicate.push(id);
+        } else {
+          clean.push(id);
+        }
       }
       $('secretCount').textContent = clean.length + ' data baru \u00B7 ' + dup + ' duplikat';
       $('secretCopy').disabled = !clean.length;
+      $('secretCopyDuplicate').disabled = !duplicate.length;
       $('secretFeedback').textContent = '';
       $('secretFallback').hidden = true;
       const d = $('secretDate').value;
@@ -625,11 +753,11 @@
     $('secretClear').addEventListener('click', () => {
       if (confirm('Kosongkan semua data secret pada tanggal ini?')) { fields.forEach((el) => { el.value = ''; }); saveDay(); }
     });
-    $('secretCopy').addEventListener('click', async () => {
-      const value = clean.join('\n');
-      if (!value) return;
-      try { await navigator.clipboard.writeText(value); $('secretFeedback').textContent = 'Data berhasil disalin.'; }
-      catch (e) { const f = $('secretFallback'); f.hidden = false; f.value = value; f.focus(); f.select(); $('secretFeedback').textContent = 'Tekan Ctrl+C untuk menyalin.'; }
+    $('secretCopy').addEventListener('click', () => {
+      if (clean.length) copyWithToast(clean.join('\n'), clean.length, 'secretFeedback', 'secretFallback');
+    });
+    $('secretCopyDuplicate').addEventListener('click', () => {
+      if (duplicate.length) copyWithToast(duplicate.join('\n'), duplicate.length, 'secretFeedback', 'secretFallback');
     });
 
     loadDay();
@@ -639,132 +767,317 @@
     let page = 0;
     let matches = [];
     let wanted = new Set();
-    let lastCopied = '';
 
-    function parseTable(raw) {
-      const rows = [];
-      let bad = 0;
-      const isTicket = (x) => /^DIG\d+\b/i.test(str(x));
-      const isFh = (x) => /^FH_\d+\b/i.test(str(x));
-      const isDurUnit = (x) => /^(?:hours?|hrs?|jam)$/i.test(str(x));
-      const normPhone = (x) => {
-        const t = str(x);
-        if (/^\d+(?:[.,]\d+)?e[+-]?\d+$/i.test(t)) {
-          const n = Number(t.replace(',', '.'));
-          if (Number.isSafeInteger(n) && n > 0) return String(n);
+    const failureInfo = (map) => {
+      const reasons = [...map].map(([reason, count]) => (count > 1 ? reason + ' (' + count + ')' : reason));
+      return { bad: [...map.values()].reduce((a, b) => a + b, 0), reasons };
+    };
+    const isNa = (x) => /^(?:n\/?a|#n\/?a|-|null)$/i.test(str(x));
+    const cellText = (x) => (isNa(x) ? '' : str(x));
+    const isDurUnit = (x) => /^(?:hours?|hrs?|jam)$/i.test(str(x));
+    const normPhone = (x) => {
+      const t = str(x);
+      if (/^\d+(?:[.,]\d+)?e[+-]?\d+$/i.test(t)) {
+        const n = Number(t.replace(',', '.'));
+        if (Number.isSafeInteger(n) && n > 0) return String(n);
+      }
+      return /^[+\d\s().-]+$/.test(t) ? t.replace(/[^\d+]/g, '') : '';
+    };
+    const validPhone = (x) => /^(?:\+?62\d{7,15}|0\d{8,15}|\d{9,15})$/.test(str(x));
+    const splitPhones = (arr) => {
+      const out = [];
+      for (const rawCell of arr) {
+        const cell = str(rawCell);
+        if (!cell) continue;
+        for (const part of cell.split(/\s*\/\s*/)) {
+          const p = normPhone(part);
+          if (validPhone(p)) out.push(p);
         }
-        return t.replace(/[^\d+]/g, '');
+      }
+      return out;
+    };
+    const firstPhone = (x) => splitPhones([x])[0] || '';
+    const isIdLike = (x) => {
+      const t = str(x);
+      if (!t || t.length > 40 || isNa(t) || isDurUnit(t) || (/^[+\d\s().-]+$/.test(t) && !/^\d{4}-\d{2}-/.test(t) && validPhone(normPhone(t)))) return false;
+      return /^[A-Z0-9][A-Z0-9_./:#-]*$/i.test(t) && /\d/.test(t) && (/[A-Z]/i.test(t) || /\d+[.\/-]\d+/.test(t) || t.length >= 6);
+    };
+    function parseTsv(raw) {
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let quoted = false;
+      const text = String(raw || '').replace(/\r\n?/g, '\n');
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quoted) {
+          if (ch === '"') {
+            if (text[i + 1] === '"') { cell += '"'; i++; }
+            else quoted = false;
+          } else cell += ch;
+          continue;
+        }
+        if (ch === '"' && cell === '') { quoted = true; continue; }
+        if (ch === '\t') { row.push(cell); cell = ''; continue; }
+        if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; continue; }
+        cell += ch;
+      }
+      if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+      return rows;
+    }
+    function parseTable(raw) {
+      const parsed = parseTsv(raw);
+      const failures = new Map();
+      const fail = (reason) => failures.set(reason, (failures.get(reason) || 0) + 1);
+      const fallbackIdx = { ticket: 6, name: 9, wa1: 32, wa2: 33, billing: 38 };
+      const headerKey = (v) => str(v).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const headerAliases = {
+        ticket: ['ticket', 'ticket id', 'tiket', 'tiket id', 'no ticket', 'no tiket', 'nomor ticket', 'nomor tiket'],
+        name: ['customer name', 'nama customer', 'nama pelanggan', 'nama', 'customer', 'name', 'nama konsumen'],
+        billing: ['fhid', 'fh id', 'billing id', 'billing', 'id billing', 'no billing', 'no fhid'],
+        wa1: ['phone', 'phone number', 'telepon', 'telp', 'no telp', 'no telepon', 'selular 1', 'cellular 1', 'no hp', 'handphone', 'hp', 'wa 1', 'wa1'],
+        wa2: ['whatsapp', 'whatsapp number', 'wa', 'no wa', 'no whatsapp', 'nomor wa', 'nomor whatsapp', 'wa number', 'selular 2', 'cellular 2', 'wa 2', 'wa2']
       };
-      const validPhone = (x) => /^(?:\+?62\d{7,15}|0\d{8,15}|\d{9,15})$/.test(str(x));
-      const splitPhones = (arr) => {
-        const out = [];
-        for (const rawCell of arr) {
-          const cell = str(rawCell);
-          if (!cell) continue;
-          for (const part of cell.split(/\s*\/\s*/)) {
-            const p = normPhone(part);
-            if (validPhone(p)) out.push(p);
+      const headerMap = (cells) => {
+        const map = { ticket: -1, name: -1, billing: -1, wa1: -1, wa2: -1 };
+        const used = new Set();
+        const keys = cells.map(headerKey);
+        for (const field of ['billing', 'ticket', 'name', 'wa1', 'wa2']) {
+          for (let i = 0; i < keys.length; i++) {
+            if (used.has(i) || map[field] >= 0) continue;
+            if (headerAliases[field].includes(keys[i])) { map[field] = i; used.add(i); break; }
           }
         }
-        return out;
+        return map;
       };
-      const phoneRe = /(?:\+?62|0)\d{7,15}(?:\s*\/\s*(?:\+?62|0)\d{7,15})?|\d+[.,]\d+E\+?\d+/gi;
+      const mapScore = (map) => Object.values(map).filter((i) => i >= 0).length;
+      let header = { map: null, row: -1, score: 0 };
+      for (let i = 0; i < parsed.length; i++) {
+        const map = headerMap(parsed[i].map(str));
+        const score = mapScore(map);
+        const hasId = map.ticket >= 0 || map.billing >= 0;
+        const hasOther = map.name >= 0 || map.wa1 >= 0 || map.wa2 >= 0;
+        if (score >= 2 && hasId && hasOther && score > header.score) {
+          header = { map, row: i, score };
+          if (score === 5) break;
+        }
+      }
+      const idx = header.map || fallbackIdx;
+      const hasFull = (cells) => !!(cellText(cells[idx.ticket]) || cellText(cells[idx.name]) || cellText(cells[idx.billing]));
+      const fullRowCount = parsed.filter((cells, i) => i !== header.row && cells.length > fallbackIdx.wa2 && hasFull(cells)).length;
+      if (header.map || fullRowCount) {
+        const rows = [];
+        let seenHeader = !!header.map;
+        for (let i = 0; i < parsed.length; i++) {
+          const rawCells = parsed[i];
+          if (header.map && i < header.row) continue;
+          if (i === header.row) continue;
+          const cells = rawCells.map(str);
+          if (!cells.some(Boolean)) continue;
+          if (!seenHeader && !hasFull(cells)) continue;
+          if (!hasFull(cells)) {
+            if (cells.length >= 6) fail('baris tanpa data pelanggan');
+            continue;
+          }
+          seenHeader = true;
+          rows.push([
+            cellText(cells[idx.ticket]),
+            cellText(cells[idx.name]),
+            cellText(cells[idx.billing]),
+            firstPhone(cellText(cells[idx.wa1])),
+            firstPhone(cellText(cells[idx.wa2]))
+          ]);
+        }
+        const info = failureInfo(failures);
+        return { rows, bad: info.bad, reasons: info.reasons };
+      }
 
-      for (const rawLine of raw.split(/\r?\n/)) {
-        const line = str(rawLine);
-        if (!line || /^\s*\|?[\s:|\-]+$/.test(line)) continue;
-        const normLine = line.replace(/[\u2014\u2013\-]/g, ' ');
+      const rows = [];
+      for (const rawCells of parsed) {
+        const line = rawCells.length === 1 ? rawCells[0] : rawCells.join('\t');
+        const cleanLine = str(line);
+        if (!cleanLine || /^\s*\|?[\s:|\-]+$/.test(cleanLine)) continue;
+        const normLine = cleanLine.replace(/[\u2014\u2013]/g, ' ');
         const tokens = normLine.trim().split(/\s+/).filter(Boolean);
-        const tokenTicket = tokens.findIndex(isTicket);
-        const tokenFh = tokens.findIndex(isFh);
-        if (/^(tiket\s*id|ticket\s*id)\b/i.test(line.trim()) && tokenTicket < 0 && tokenFh < 0) continue;
+        const idIndexes = [];
+        for (let i = 0; i < tokens.length; i++) if (isIdLike(tokens[i])) idIndexes.push(i);
+        const tokenTicket = idIndexes.length > 0 ? idIndexes[0] : -1;
+        const tokenFh = idIndexes.length > 1 ? idIndexes[1] : -1;
+        if (/^(tiket\s*id|ticket\s*id)\b/i.test(cleanLine.trim()) && idIndexes.length < 2) continue;
 
-        let cells = line.includes('\t') ? line.split('\t') : line.includes('|') ? line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/) : line.trim().split(/ {2,}/);
-        cells = cells.map(str).filter((x, i, a) => !(a.length > 1 && x === ''));
+        let cells = rawCells.map(str);
+        if (cells.length === 1 && cleanLine.includes('|')) cells = cleanLine.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(str);
+        if (cells.length === 1 && !cleanLine.includes('\t')) cells = cleanLine.trim().split(/ {2,}/).map(str);
         if (!cells.length || cells.every((c) => /^:?-+:?$/.test(c))) continue;
         if (/^(tiket\s*id|ticket\s*id)$/i.test(cells[0])) continue;
 
-        const t = cells.findIndex(isTicket);
-        const f = cells.findIndex(isFh);
         let r = null;
-
-        if (cells.length === 5 && t === 0 && f === 2) {
-          r = cells;
+        if (cells.length >= 5 && (isIdLike(cells[0]) || !cells[0]) && isIdLike(cells[2])) {
+          r = [cells[0], cellText(cells[1]), cells[2], firstPhone(cells[3]), firstPhone(cells[4])];
         }
-
-        if (!r && t >= 0 && f > t + 3) {
-          const phoneCells = cells.slice(t + 4, f).filter((x) => validPhone(normPhone(x)) || /^\d+[.,]\d+E\+?\d+$/i.test(str(x)));
-          const phones = splitPhones(phoneCells);
-          if (phones.length >= 2) r = [cells[t], cells[t + 3], cells[f], phones[phones.length - 2], phones[phones.length - 1]];
-          else if (phones.length === 1) r = [cells[t], cells[t + 3], cells[f], phones[0], phones[0]];
+        if (!r && cells.length >= 4 && isIdLike(cells[0]) && isIdLike(cells[1])) {
+          const pair = cells[3].split(/\s*\/\s*/);
+          r = [cells[0], cellText(cells[2]), cells[1], firstPhone(pair[0]), firstPhone(pair[1])];
         }
-
-        if (!r && tokenTicket >= 0 && tokenFh >= 0 && tokenTicket !== tokenFh) {
-          const ticketVal = tokens[tokenTicket];
-          const fhVal = tokens[tokenFh];
+        if (!r && tokenTicket >= 0 && tokenFh >= 0) {
           const durIdx = new Set();
           for (let i = 0; i < tokens.length; i++) {
             if (/^\d+$/.test(tokens[i]) && isDurUnit(tokens[i + 1])) { durIdx.add(i); durIdx.add(i + 1); }
             if (/^\d+\s*(?:hours?|hrs?|jam)$/i.test(tokens[i])) durIdx.add(i);
           }
-          let masked = normLine.replace(ticketVal, ' ').replace(fhVal, ' ');
-          const durMatch = masked.match(/\b\d+\s*(?:hours?|hrs?|jam)\b/i);
-          if (durMatch) masked = masked.replace(durMatch[0], ' ');
-          const phones = splitPhones((masked.match(phoneRe) || []));
-          const firstPhoneIdx = tokens.findIndex((tok, i) => i > tokenFh && !durIdx.has(i) && (validPhone(normPhone(tok)) || tok === '/'));
+          const masked = tokens.slice();
+          for (const i of [tokenTicket, tokenFh, ...durIdx]) masked[i] = ' ';
+          const phones = splitPhones(masked);
+          const low = Math.min(tokenTicket, tokenFh);
+          const high = Math.max(tokenTicket, tokenFh);
+          const firstPhoneIdx = tokens.findIndex((tok, i) => i > high && !durIdx.has(i) && (validPhone(normPhone(tok)) || tok === '/'));
           const nameEnd = firstPhoneIdx >= 0 ? firstPhoneIdx : tokens.length;
+          const usableName = (i) => i !== tokenTicket && i !== tokenFh && !durIdx.has(i) && tokens[i] !== '/' && tokens[i] !== '|' && !validPhone(normPhone(tokens[i])) && !/^\d+[.,]\d+E\+?\d+$/i.test(tokens[i]);
           const nameTokens = [];
-          for (let i = tokenFh + 1; i < nameEnd; i++) {
-            if (i === tokenTicket || i === tokenFh || durIdx.has(i)) continue;
-            const tok = tokens[i];
-            if (tok === '/' || tok === '|') continue;
-            if (validPhone(normPhone(tok)) || /^\d+[.,]\d+E\+?\d+$/i.test(tok)) continue;
-            nameTokens.push(tok);
-          }
+          for (let i = low + 1; i < high; i++) if (usableName(i)) nameTokens.push(tokens[i]);
+          if (!nameTokens.length) for (let i = high + 1; i < nameEnd; i++) if (usableName(i)) nameTokens.push(tokens[i]);
           const name = nameTokens.join(' ').trim();
-          if (name) {
-            const wa1 = phones[0] || '';
-            const wa2 = phones[1] || phones[0] || '';
-            r = [ticketVal, name, fhVal, wa1, wa2];
-          }
+          if (name) r = [tokens[tokenTicket], name, tokens[tokenFh], phones[0] || '', phones[1] || ''];
         }
-
-        if (!r) { bad++; continue; }
-        rows.push(r.map(str));
+        if (!r) {
+          if (idIndexes.length || cells.some((c) => validPhone(normPhone(c)))) fail('format record tidak dikenali');
+          continue;
+        }
+        rows.push(r.map(cellText));
       }
-      return { rows, bad };
+      const info = failureInfo(failures);
+      return { rows, bad: info.bad, reasons: info.reasons };
     }
 
-    function parseExtract(raw) {
-      raw = raw.replace(/\*\*/g, '').replace(/\u00a0/g, ' ').replace(/\r\n?/g, '\n');
-      if (!/^\s*Nama\s+Pelanggan\s*:/im.test(raw)) return parseTable(raw);
-      const rows = []; let record = {}; let bad = 0;
+    function isProfileFormat(raw) {
+      const text = String(raw || '').replace(/\*\*/g, '').replace(/\u00a0/g, ' ').replace(/\r\n?/g, '\n');
+      return /^\s*(?:Nama\s+Pelanggan|Customer\s+Name)\s*:/im.test(text);
+    }
+    function parseProfile(raw) {
+      const text = String(raw || '').replace(/\*\*/g, '').replace(/\u00a0/g, ' ').replace(/\r\n?/g, '\n');
+      const rows = []; let record = {}; const failures = new Map();
+      const fail = (reason) => failures.set(reason, (failures.get(reason) || 0) + 1);
+      const wanted = new Set(['nama pelanggan', 'customer name', 'nama', 'billing id', 'fhid', 'tiket id', 'ticket id', 'ticket', 'tiket', 'selular 1', 'phone', 'nomor wa', 'whatsapp', 'wa']);
+      const starts = new Set(['nama pelanggan', 'customer name', 'nama', 'billing id', 'fhid', 'tiket id', 'ticket id', 'ticket', 'tiket']);
+      const hasIdentity = () => !!(cellText(record['nama pelanggan'] || record['customer name'] || record['nama']) && cellText(record['billing id'] || record['fhid']));
       function flush() {
         if (!Object.keys(record).length) return;
-        if (record['nama pelanggan'] && record['billing id']) rows.push([record['tiket id'] || record['ticket id'] || '', record['nama pelanggan'], record['billing id'], record['selular 1'] || '', record['nomor wa'] || '']);
-        else bad++;
+        const name = cellText(record['nama pelanggan'] || record['customer name'] || record['nama']);
+        const billing = cellText(record['billing id'] || record['fhid']);
+        if (name && billing) {
+          rows.push([
+            cellText(record['tiket id'] || record['ticket id'] || record['ticket'] || record['tiket']),
+            name,
+            billing,
+            firstPhone(cellText(record['selular 1'] || record['phone'])),
+            firstPhone(cellText(record['nomor wa'] || record['whatsapp'] || record['wa']))
+          ]);
+        } else fail('profil tanpa nama atau billing ID');
         record = {};
       }
-      for (const line of raw.split('\n')) {
+      for (const line of text.split('\n')) {
         const m = line.match(/^\s*([^:]+):\s*(.*)$/);
-        if (!m) continue;
+        if (!m) {
+          // Blank lines are allowed inside a profile.
+          continue;
+        }
         const k = m[1].trim().toLowerCase().replace(/\s+/g, ' ');
-        if ((k === 'no account' || k === 'nama pelanggan') && record[k]) flush();
+        if (!wanted.has(k)) continue;
+        if (starts.has(k) && Object.prototype.hasOwnProperty.call(record, k)) flush();
         record[k] = m[2].trim();
       }
       flush();
-      return { rows, bad };
+      const info = failureInfo(failures);
+      return { rows, bad: info.bad, reasons: info.reasons };
+    }
+    function splitMarkdownRow(line) {
+      const text = String(line || '').replace(/\u00a0/g, ' ').replace(/\*\*/g, '');
+      if (!text.includes('|')) return [];
+      const clean = text.trim().replace(/^\||\|$/g, '');
+      return clean.split(/(?<!\\)\|/).map((cell) => str(cell).replace(/\s+/g, ' '));
+    }
+    function isMarkdownSeparator(cells) {
+      return cells.length > 0 && cells.every((cell) => /^:?-+:?$/.test(str(cell).replace(/\s/g, '')));
+    }
+    function isMarkdownHeader(cells) {
+      if (cells.slice(0, 3).some(isIdLike)) return false;
+      const values = cells.map((cell) => str(cell).toLowerCase());
+      const checks = [
+        /tiket|ticket/.test(values[0] || ''),
+        /billing|fhid/.test(values[1] || ''),
+        /nama|name|customer|pelanggan/.test(values[2] || ''),
+        /wa|whatsapp|selular/.test(values[3] || ''),
+        /durasi|duration|hours|jam/.test(values[4] || '')
+      ];
+      return checks.filter(Boolean).length >= 2;
+    }
+    function markdownRows(raw) {
+      return String(raw || '').replace(/\u00a0/g, ' ').replace(/\r\n?/g, '\n').split('\n').map(splitMarkdownRow).filter((cells) => cells.length);
+    }
+    function isMarkdownTableFormat(raw) {
+      const rows = markdownRows(raw);
+      if (!rows.length) return false;
+      const hasSeparator = rows.some(isMarkdownSeparator);
+      const hasHeader = rows.some(isMarkdownHeader);
+      const hasData = rows.some((cells) => cells.length >= 3 && isIdLike(cellText(cells[0])) && isIdLike(cellText(cells[1])));
+      return hasSeparator || hasHeader || hasData;
+    }
+    function parseMarkdownTable(raw) {
+      const rows = [];
+      const failures = new Map();
+      const fail = (reason) => failures.set(reason, (failures.get(reason) || 0) + 1);
+      for (const cells of markdownRows(raw)) {
+        if (isMarkdownSeparator(cells) || isMarkdownHeader(cells)) continue;
+        const ticket = cellText(cells[0]);
+        const billing = cellText(cells[1]);
+        const name = cellText(cells[2]);
+        if (!ticket && !billing && !name) continue;
+        if (!isIdLike(ticket) && !isIdLike(billing)) { fail('baris tabel tanpa ID'); continue; }
+        const waText = str(cells[3] || '').replace(/#?\bN\s*\/\s*A\b/gi, '');
+        const waParts = waText.split(/\s*\/\s*/);
+        rows.push([ticket, name, billing, firstPhone(waParts[0] || ''), waParts.length > 1 ? firstPhone(waParts[1] || '') : '']);
+      }
+      const info = failureInfo(failures);
+      return { rows, bad: info.bad, reasons: info.reasons };
+    }
+    function markdownSearchIds(raw) {
+      const out = [];
+      for (const cells of markdownRows(raw)) {
+        if (isMarkdownSeparator(cells) || isMarkdownHeader(cells)) continue;
+        for (const index of [0, 1]) {
+          const id = cellText(cells[index]).toUpperCase();
+          if (isIdLike(id)) out.push(id);
+        }
+      }
+      return out;
+    }
+    function parseExtract(raw) {
+      if (isProfileFormat(raw)) return parseProfile(raw);
+      if (isMarkdownTableFormat(raw)) return parseMarkdownTable(raw);
+      return parseTable(raw);
+    }
+    function searchIds(raw) {
+      const text = String(raw || '').replace(/\u00a0/g, ' ').replace(/\r\n?/g, '\n');
+      const known = new Set(result.flatMap(rowKeys));
+      const pick = (r) => {
+        const keys = rowKeys(r);
+        return keys.find(k => known.has(k)) || keys[0];
+      };
+      let tokens;
+      if (isProfileFormat(text) || isMarkdownTableFormat(text)) {
+        tokens = parseExtract(text).rows.map(pick);
+      } else {
+        tokens = text.toUpperCase().match(/[A-Z0-9_./:#-]+/g) || [];
+      }
+      return [...new Set(tokens.filter(Boolean).map(t => str(t).toUpperCase()).filter(t => known.has(t) || isIdLike(t)))];
     }
 
     const serialize = (rows) => rows.map((r) => r.join('\t')).join('\n');
-    async function copyRows(rows) {
-      if (!rows.length) return;
-      const t = serialize(rows);
-      try { await navigator.clipboard.writeText(t); $('extractStatus').textContent = 'Data berhasil disalin.'; }
-      catch (e) { const f = $('extractFallback'); f.hidden = false; f.value = t; f.focus(); f.select(); $('extractStatus').textContent = 'Clipboard diblokir. Tekan Ctrl+C untuk menyalin.'; }
-    }
+    const copyRows = (rows) => {
+      if (rows.length) copyWithToast(serialize(rows), rows.length, 'extractStatus', 'extractFallback');
+    };
 
-    function rowKeys(r) { return [r[0], r[2]].filter(Boolean).map((v) => String(v).toUpperCase()); }
+    function rowKeys(r) { return [r[0], r[2]].map((v) => cellText(v).toUpperCase()).filter(Boolean); }
 
     function draw() {
       const size = Number($('extractSize').value);
@@ -784,39 +1097,39 @@
       $('extractScroll').scrollTop = 0;
     }
 
-    function highlightTickets(auto) {
-      wanted = new Set((($('ticketSearch').value.toUpperCase().match(/\b(?:DIG\d+|FH_\d+)\b/g) || [])));
+    function highlightTickets(jumpToMatch) {
+      const ids = searchIds($('ticketSearch').value);
+      wanted = new Set(ids);
       matches = result.filter((r) => rowKeys(r).some((k) => wanted.has(k)));
       const found = new Set(matches.flatMap(rowKeys).filter((k) => wanted.has(k)));
-      const missing = [...wanted].filter((id) => !found.has(id));
-      $('ticketMatches').textContent = wanted.size ? (found.size + ' dari ' + wanted.size + ' ID ditemukan' + (missing.length ? ' \u00B7 Tidak ditemukan: ' + missing.join(', ') : '')) : '';
+      const missing = ids.filter((id) => !found.has(id));
+      $('ticketMatches').textContent = ids.length ? (found.size + ' dari ' + ids.length + ' ID ditemukan' + (missing.length ? ' \u00B7 Tidak ditemukan: ' + missing.join(', ') : '')) : '';
       $('copyMatches').disabled = !matches.length;
-      if (auto && matches.length) page = Math.floor(result.indexOf(matches[0]) / Number($('extractSize').value));
+      if (jumpToMatch && matches.length) page = Math.floor(result.indexOf(matches[0]) / Number($('extractSize').value));
       draw();
-      const t = serialize(matches);
-      if (auto && $('autoMatch').checked && t && t !== lastCopied) { lastCopied = t; copyRows(matches); }
-      if (!t) lastCopied = '';
     }
 
     function runExtract() {
       const p = parseExtract($('extractInput').value);
-      result = p.rows; page = 0; lastCopied = '';
-      $('extractCopy').disabled = !result.length;
+      result = p.rows; page = 0;
       $('extractFallback').hidden = true;
-      $('extractStatus').textContent = result.length + ' data berhasil diambil \u00B7 ' + p.bad + ' baris dilewati';
+      $('extractCopyAll').disabled = !result.length;
+      const info = result.length + ' record berhasil diambil';
+      const failed = p.bad ? ' · ' + p.bad + ' record gagal' + (p.reasons.length ? ': ' + p.reasons.join(', ') : '') : '';
+      $('extractStatus').textContent = info + failed;
       highlightTickets(true);
     }
 
     $('ticketSearch').addEventListener('input', () => highlightTickets(true));
     $('ticketReset').addEventListener('click', () => { $('ticketSearch').value = ''; highlightTickets(false); });
     $('copyMatches').addEventListener('click', () => copyRows(matches));
+    $('extractCopyAll').addEventListener('click', () => copyRows(result));
     $('extractSize').addEventListener('change', () => { page = 0; draw(); });
     $('extractPrev').addEventListener('click', () => { page--; draw(); });
     $('extractNext').addEventListener('click', () => { page++; draw(); });
     $('extractRun').addEventListener('click', runExtract);
     $('extractInput').addEventListener('input', () => { $('extractStatus').textContent = 'Klik "Ambil data" untuk memperbarui hasil.'; });
     $('extractClear').addEventListener('click', () => { $('extractInput').value = ''; $('ticketSearch').value = ''; runExtract(); });
-    $('extractCopy').addEventListener('click', () => copyRows(result));
     draw();
   }
 

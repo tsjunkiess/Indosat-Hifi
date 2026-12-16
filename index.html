@@ -178,7 +178,7 @@
 
         <p class="notice">
           <span class="notice-dot" aria-hidden="true"></span>
-          <span>Tombol <b>Buka WhatsApp</b> membuka wa.me di tab baru. Konfirmasi pengiriman tetap manual &mdash; tandai status setelah pesan terkirim.</span>
+          <span>Tombol <b>Buka WhatsApp</b> membuka pilihan Web atau Desktop. Pesan hanya terisi otomatis &mdash; konfirmasi pengiriman tetap manual, lalu tandai status setelah terkirim.</span>
         </p>
       </aside>
     </div>
@@ -267,6 +267,54 @@
     </div>
   </dialog>
 
+  <!-- Dialog: pilih WhatsApp -->
+  <dialog id="waDialog" class="dialog dialog-small wa-dialog">
+    <div class="dialog-head">
+      <div>
+        <p class="panel-kicker">WhatsApp</p>
+        <h2>Pilih aplikasi</h2>
+        <p class="sub" id="waRecipient"></p>
+      </div>
+      <button class="wa-close" id="waCloseX" type="button" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="wa-options">
+        <button class="wa-option" id="waWebChoice" type="button">
+          <span class="wa-option-title">WhatsApp Web</span>
+          <span class="wa-option-desc">Buka di tab browser baru</span>
+          <span class="wa-option-badge" id="waWebBadge" hidden>Tersimpan</span>
+        </button>
+        <button class="wa-option" id="waDesktopChoice" type="button">
+          <span class="wa-option-title">WhatsApp Desktop</span>
+          <span class="wa-option-desc">Buka di aplikasi yang terpasang</span>
+          <span class="wa-option-badge" id="waDesktopBadge" hidden>Tersimpan</span>
+        </button>
+      </div>
+      <p class="hint wa-note">Pesan sudah terisi di WhatsApp. Konfirmasi pengiriman tetap dilakukan manual.</p>
+      <label class="wa-remember"><input type="checkbox" id="waRemember"> Ingat pilihan saya</label>
+      <div class="wa-fallback" id="waFallback" hidden>
+        <span>WhatsApp Desktop tidak terbuka? </span>
+        <button class="wa-link" id="waFallbackWeb" type="button">Buka WhatsApp Web</button>
+      </div>
+      <div class="wa-settings" id="waSettings" hidden>
+        <p class="hint">Preferensi WhatsApp</p>
+        <div class="wa-setting-options">
+          <label><input type="radio" name="waPref" value="web"> WhatsApp Web</label>
+          <label><input type="radio" name="waPref" value="desktop"> WhatsApp Desktop</label>
+          <label><input type="radio" name="waPref" value="ask"> Selalu tanya</label>
+        </div>
+        <div class="actions actions-end">
+          <button class="btn btn-small" id="waPrefCancel" type="button">Batal</button>
+          <button class="btn btn-small primary" id="waPrefSave" type="button">Simpan</button>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-foot actions actions-end">
+      <button class="btn btn-ghost" id="waSettingsToggle" type="button">Ubah preferensi</button>
+      <button class="btn" id="waCancel" type="button">Tutup</button>
+    </div>
+  </dialog>
+
   <!-- Dialog: clock picker -->
   <dialog id="clockDialog" class="dialog dialog-clock">
     <div class="dialog-head">
@@ -346,6 +394,7 @@
       <p id="secretCount" class="hint" aria-live="polite"></p>
       <div class="actions">
         <button class="btn primary" id="secretCopy" type="button">Salin data tidak duplikat</button>
+        <button class="btn btn-soft" id="secretCopyDuplicate" type="button" disabled>Salin data duplicate</button>
         <button class="btn btn-ghost" id="secretClear" type="button">Kosongkan semua</button>
       </div>
       <p class="hint" id="secretFeedback" aria-live="polite"></p>
@@ -354,53 +403,72 @@
     </section>
 
     <section id="extractorView" class="secret-view" hidden>
-      <div class="secret-view-head">
-        <h3>Data Extractor</h3>
-        <button class="btn btn-small" id="switchToChecker" type="button">&larr; Data Checker</button>
-      </div>
-      <p class="sub">Tempel baris Excel, format 5 kolom, atau detail profil pelanggan. Klik <b>Ambil data</b> untuk memproses.</p>
-      <div class="field">
-        <label for="extractInput">Sumber data</label>
-        <textarea id="extractInput" rows="6" placeholder="Tempel data di sini..."></textarea>
-      </div>
-      <div class="actions">
-        <button class="btn primary" id="extractRun" type="button">Ambil data</button>
-        <button class="btn" id="extractCopy" type="button" disabled>Salin hasil</button>
-        <button class="btn btn-ghost" id="extractClear" type="button">Kosongkan</button>
-      </div>
-      <p id="extractStatus" class="hint" aria-live="polite"></p>
+      <div class="extract-layout">
+        <aside class="extract-panel extract-left">
+          <div class="extract-panel-head">
+            <h3>Data Extractor</h3>
+            <button class="btn btn-small" id="switchToChecker" type="button">&larr; Data Checker</button>
+          </div>
+          <div class="extract-left-body">
+            <p class="sub">Klik <b>Ambil data</b> untuk memproses.</p>
+            <div class="field">
+              <label for="extractInput">Sumber data</label>
+              <textarea id="extractInput" rows="6" placeholder="Tempel data di sini..."></textarea>
+            </div>
+            <div class="actions">
+              <button class="btn primary" id="extractRun" type="button">Ambil data</button>
+              <button class="btn btn-ghost" id="extractClear" type="button">Kosongkan</button>
+            </div>
+            <p id="extractStatus" class="hint" aria-live="polite"></p>
+            <div class="field">
+              <label for="ticketSearch">Cari Tiket ID / FH ID (bisa banyak sekaligus)</label>
+              <textarea id="ticketSearch" rows="3" placeholder="Tempel Tiket ID atau FH ID, satu per baris"></textarea>
+            </div>
+            <div class="actions">
+              <button class="btn btn-small" id="ticketReset" type="button">Reset pencarian</button>
+              <button class="btn btn-small" id="copyMatches" type="button" disabled>Salin hasil pencarian</button>
+            </div>
+            <p id="ticketMatches" class="hint" aria-live="polite"></p>
+            <textarea id="extractFallback" hidden readonly aria-label="Hasil ekstrak"></textarea>
+          </div>
+        </aside>
 
-      <div class="field" style="margin-top:14px">
-        <label for="ticketSearch">Cari Tiket / FH ID (bisa banyak sekaligus)</label>
-        <textarea id="ticketSearch" rows="3" placeholder="Tempel Tiket ID atau FH ID, satu per baris"></textarea>
+        <section class="extract-panel extract-right">
+          <div class="extract-panel-head">
+            <h3>Hasil ekstraksi</h3>
+            <button class="btn btn-small btn-outline" id="extractCopyAll" type="button" disabled>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>
+              Salin data
+            </button>
+          </div>
+          <div class="extract-controls">
+            <label class="inline-label">Data per halaman
+              <select id="extractSize" class="select select-inline">
+                <option>10</option><option selected>25</option><option>50</option><option>100</option>
+              </select>
+            </label>
+            <div class="pager">
+              <button class="btn btn-small" id="extractPrev" type="button">&larr;</button>
+              <span id="extractPage" class="hint"></span>
+              <button class="btn btn-small" id="extractNext" type="button">&rarr;</button>
+            </div>
+          </div>
+          <div class="table-wrap extract-wrap" id="extractScroll">
+            <table class="data-table extract-table">
+              <thead><tr><th>Tiket ID</th><th>Nama</th><th>FH ID</th><th>WA 1</th><th>WA 2</th></tr></thead>
+              <tbody id="extractRows"></tbody>
+            </table>
+          </div>
+        </section>
       </div>
-      <div class="actions actions-wrap">
-        <button class="btn btn-small" id="ticketReset" type="button">Reset pencarian</button>
-        <button class="btn btn-small" id="copyMatches" type="button" disabled>Salin hasil pencarian</button>
-        <label class="check-label"><input type="checkbox" id="autoMatch" checked> Auto copy saat cocok</label>
-      </div>
-      <p id="ticketMatches" class="hint" aria-live="polite"></p>
-
-      <div class="extract-controls">
-        <label class="inline-label">Data per halaman
-          <select id="extractSize" class="select select-inline">
-            <option>10</option><option selected>25</option><option>50</option><option>100</option>
-          </select>
-        </label>
-        <div class="pager">
-          <button class="btn btn-small" id="extractPrev" type="button">&larr;</button>
-          <span id="extractPage" class="hint"></span>
-          <button class="btn btn-small" id="extractNext" type="button">&rarr;</button>
-        </div>
-      </div>
-      <div class="table-wrap extract-wrap" id="extractScroll">
-        <table class="data-table extract-table">
-          <thead><tr><th>Tiket ID</th><th>Nama</th><th>FH ID</th><th>WA 1</th><th>WA 2</th></tr></thead>
-          <tbody id="extractRows"></tbody>
-        </table>
-      </div>
-      <textarea id="extractFallback" hidden readonly aria-label="Hasil ekstrak"></textarea>
     </section>
+    <div class="copy-toast" id="copyToast" role="status" aria-live="polite" aria-atomic="true">
+      <span class="copy-toast-icon" aria-hidden="true">
+        <svg class="toast-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10" /></svg>
+        <svg class="toast-error" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </span>
+      <span id="copyToastText"></span>
+    </div>
   </dialog>
 </body>
 </html>
