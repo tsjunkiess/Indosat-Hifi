@@ -1,188 +1,406 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="classic">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HiFi Dispatch Blast</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<style data-classic>
-:root{--navy:#132238;--blue:#2563eb;--bg:#f4f7fb;--line:#e3e9f2;--muted:#718096;--green:#0f9f6e}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#182536;font:14px/1.5 Inter,Segoe UI,Arial,sans-serif}.app{max-width:1440px;margin:auto;padding:28px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:12px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800;letter-spacing:-1px}.brand h1{font-size:20px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.pill{background:#e8f0ff;color:#2454a6;padding:7px 11px;border-radius:30px;font-size:12px;font-weight:700}.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,.85fr);gap:18px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 18px #1c355508}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.panel h2{font-size:15px;margin:0}.sub{font-size:12px;color:var(--muted);margin:4px 0 0}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:#fff;color:#26364a;border-radius:9px;padding:9px 12px;font-weight:650;font-size:12px;cursor:pointer;text-decoration:none;display:inline-block}.btn:hover{background:#f7f9fc}.btn.primary{background:var(--blue);border-color:var(--blue);color:white}.btn.dark{background:var(--navy);border-color:var(--navy);color:white}.btn.green{background:var(--green);border-color:var(--green);color:white}.btn:disabled,.btn.disabled{opacity:.45;cursor:not-allowed;pointer-events:none}.btn.status{background:#f1f5f9;border-color:#dbe3ec;color:#64748b}.btn.status.sent{background:#e7f7ef;border-color:#0f9f6e;color:#0b7a55}.toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:14px;background:#f8fafd;border:1px solid var(--line);border-radius:12px;margin-bottom:14px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:11px;font-weight:700;color:#627187}.field input,.field select{height:36px;border:1px solid #dce4ef;border-radius:8px;padding:0 10px;background:white;color:#243247;font:inherit;min-width:150px}.field input[type=date]{min-width:155px}.table-wrap{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:11px}table{border-collapse:collapse;width:100%;min-width:1060px}th{position:sticky;top:0;z-index:1;background:#f7f9fc;color:#64748b;text-align:left;font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding:11px 9px;white-space:nowrap}td{padding:8px 7px;border-top:1px solid #edf1f6}td input,td select{width:100%;min-width:100px;height:34px;border:1px solid #e1e7ef;border-radius:7px;padding:0 8px;font:12px inherit;color:#26364a}td .date-cell{min-width:132px}td .ticket{min-width:130px}td .name{min-width:130px}td .phone{min-width:125px}.delete{border:0;background:#fff0f0;color:#d04444;border-radius:7px;width:30px;height:30px;cursor:pointer;font-size:16px}.empty{text-align:center;color:#98a4b5;padding:28px}.bottom-tools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:13px}.hint{font-size:11px;color:var(--muted)}.preview-box{background:#f8fafd;border:1px solid var(--line);border-radius:12px;padding:15px;white-space:pre-wrap;font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;min-height:270px;color:#334155}.preview-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}.stat{background:#f8fafd;border:1px solid var(--line);border-radius:10px;padding:11px}.stat b{display:block;font-size:20px}.stat span{font-size:10px;color:var(--muted)}.progress{height:5px;background:#e8edf4;border-radius:9px;overflow:hidden;margin:12px 0}.progress>div{height:100%;background:var(--blue);width:0}.notice{font-size:11px;color:#64748b;background:#fff8e8;border:1px solid #f3e4b9;padding:10px;border-radius:9px;margin-top:13px}.file{display:none}.footer{color:#9aa6b5;font-size:11px;text-align:center;margin-top:22px}.action-hint{font-size:11px;color:#b45309;min-height:16px;margin-top:8px}.copy-modal{margin-top:10px;border:1px solid #f3e4b9;background:#fff8e8;border-radius:10px;padding:12px}.copy-modal[hidden]{display:none}.copy-modal-box p{margin:0 0 8px;font-size:12px;color:#92400e}.copy-modal-box textarea{width:100%;height:130px;resize:vertical;border:1px solid var(--line);border-radius:9px;padding:10px;font:12px/1.6 ui-monospace,Consolas,monospace;background:#fff}.copy-modal-box .actions{justify-content:flex-end;margin-top:8px}@media(max-width:900px){.layout{grid-template-columns:1fr}.app{padding:16px}.top{align-items:flex-start;flex-direction:column}}
-tr.selected td{background:#eaf2ff}tr.selected input{background:#f5f9ff}td input[type=time]{min-width:105px}dialog{border:1px solid var(--line);border-radius:14px;padding:20px;width:min(560px,92vw)}dialog::backdrop{background:#13223866}dialog textarea{width:100%;min-height:240px;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}dialog input{width:100%}.time-range{display:flex;align-items:center;gap:8px;background:white;border:1px solid #dce4ef;border-radius:9px;padding:0 9px;height:36px;color:#64748b}.time-range input{min-width:0;width:100px;border:0;background:transparent;padding:0 3px;height:32px;font-variant-numeric:tabular-nums}.time-range small{font-size:10px}.time-chip{white-space:nowrap;border:1px solid #dce4ef;background:#f8fafc;color:#334155;border-radius:8px;padding:8px 10px;font:600 12px Segoe UI,Arial;cursor:pointer}.time-chip span{color:#64748b;margin-left:5px}.time-chip:hover{background:#e8f0ff;border-color:#93b4ef}#timeDialog{max-width:380px}#timeDialog .time-range input{width:110px}#timeDialog .actions{justify-content:flex-end;margin-top:18px}</style><style data-retro media="not all">
-:root{--navy:#800020;--blue:#800020;--bg:#F3E6D5;--line:#d9c4b2;--muted:#80645e;--green:#800020}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#43282c;font:14px/1.5 Inter,Segoe UI,Arial,sans-serif}.app{max-width:1440px;margin:auto;padding:28px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:12px;background:var(--navy);color:#FFF9F2;display:grid;place-items:center;font-weight:800;letter-spacing:-1px}.brand h1{font-size:20px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.pill{background:#f3d9d8;color:#800020;padding:7px 11px;border-radius:30px;font-size:12px;font-weight:700}.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,.85fr);gap:18px}.panel{background:#FFF9F2;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 18px #8000200d}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.panel h2{font-size:15px;margin:0}.sub{font-size:12px;color:var(--muted);margin:4px 0 0}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:#FFF9F2;color:#43282c;border-radius:9px;padding:9px 12px;font-weight:650;font-size:12px;cursor:pointer;text-decoration:none;display:inline-block}.btn:hover{background:#F3E6D5}.btn.primary{background:var(--blue);border-color:var(--blue);color:#FFF9F2}.btn.dark{background:var(--navy);border-color:var(--navy);color:#FFF9F2}.btn.green{background:var(--green);border-color:var(--green);color:#FFF9F2}.btn:disabled,.btn.disabled{opacity:.45;cursor:not-allowed;pointer-events:none}.btn.status{background:#F3E6D5;border-color:#d9c4b2;color:#80645e}.btn.status.sent{background:#f3d9d8;border-color:#800020;color:#800020}.toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:14px;background:#FFF9F2;border:1px solid var(--line);border-radius:12px;margin-bottom:14px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:11px;font-weight:700;color:#80645e}.field input,.field select{height:36px;border:1px solid #d9c4b2;border-radius:8px;padding:0 10px;background:#FFF9F2;color:#43282c;font:inherit;min-width:150px}.field input[type=date]{min-width:155px}.table-wrap{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:11px}table{border-collapse:collapse;width:100%;min-width:1060px}th{position:sticky;top:0;z-index:1;background:#F3E6D5;color:#80645e;text-align:left;font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding:11px 9px;white-space:nowrap}td{padding:8px 7px;border-top:1px solid #ead9c9}td input,td select{width:100%;min-width:100px;height:34px;border:1px solid #d9c4b2;border-radius:7px;padding:0 8px;font:12px inherit;color:#43282c}td .date-cell{min-width:132px}td .ticket{min-width:130px}td .name{min-width:130px}td .phone{min-width:125px}.delete{border:0;background:#f3d9d8;color:#D45060;border-radius:7px;width:30px;height:30px;cursor:pointer;font-size:16px}.empty{text-align:center;color:#80645e;padding:28px}.bottom-tools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:13px}.hint{font-size:11px;color:var(--muted)}.preview-box{background:#FFF9F2;border:1px solid var(--line);border-radius:12px;padding:15px;white-space:pre-wrap;font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;min-height:270px;color:#43282c}.preview-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}.stat{background:#FFF9F2;border:1px solid var(--line);border-radius:10px;padding:11px}.stat b{display:block;font-size:20px}.stat span{font-size:10px;color:var(--muted)}.progress{height:5px;background:#F3E6D5;border-radius:9px;overflow:hidden;margin:12px 0}.progress>div{height:100%;background:var(--blue);width:0}.notice{font-size:11px;color:#80645e;background:#F3E6D5;border:1px solid #d9c4b2;padding:10px;border-radius:9px;margin-top:13px}.file{display:none}.footer{color:#80645e;font-size:11px;text-align:center;margin-top:22px}.action-hint{font-size:11px;color:#800020;min-height:16px;margin-top:8px}.copy-modal{margin-top:10px;border:1px solid #d9c4b2;background:#F3E6D5;border-radius:10px;padding:12px}.copy-modal[hidden]{display:none}.copy-modal-box p{margin:0 0 8px;font-size:12px;color:#800020}.copy-modal-box textarea{width:100%;height:130px;resize:vertical;border:1px solid var(--line);border-radius:9px;padding:10px;font:12px/1.6 ui-monospace,Consolas,monospace;background:#FFF9F2}.copy-modal-box .actions{justify-content:flex-end;margin-top:8px}@media(max-width:900px){.layout{grid-template-columns:1fr}.app{padding:16px}.top{align-items:flex-start;flex-direction:column}}
-tr.selected td{background:#f3d9d8}tr.selected input{background:#fff0eb}td input[type=time]{min-width:105px}dialog{border:1px solid var(--line);border-radius:14px;padding:20px;width:min(560px,92vw)}dialog::backdrop{background:#43282c66}dialog textarea{width:100%;min-height:240px;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}dialog input{width:100%}.time-range{display:flex;align-items:center;gap:8px;background:#FFF9F2;border:1px solid #d9c4b2;border-radius:9px;padding:0 9px;height:36px;color:#80645e}.time-range input{min-width:0;width:100px;border:0;background:transparent;padding:0 3px;height:32px;font-variant-numeric:tabular-nums}.time-range small{font-size:10px}.time-chip{white-space:nowrap;border:1px solid #d9c4b2;background:#FFF9F2;color:#43282c;border-radius:8px;padding:8px 10px;font:600 12px Segoe UI,Arial;cursor:pointer}.time-chip span{color:#80645e;margin-left:5px}.time-chip:hover{background:#f3d9d8;border-color:#D45060}#timeDialog{max-width:380px}#timeDialog .time-range input{width:110px}#timeDialog .actions{justify-content:flex-end;margin-top:18px}.brand .logo{border-radius:50%;overflow:hidden;flex-shrink:0;padding:0}
-</style><style data-classic>.clock-trigger{min-width:85px!important;width:90px;cursor:pointer;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}.clock-trigger:hover{border-color:#2563eb}.clock-face{position:relative;width:280px;height:280px;max-width:100%;margin:14px auto;background:#edf2f8;border-radius:50%}.clock-number{position:absolute;transform:translate(-50%,-50%);width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:#334155;font:600 13px inherit;cursor:pointer}.clock-number:hover{background:#dbeafe}.clock-number.active{background:#2563eb;color:white}.clock-hand{position:absolute;left:50%;top:50%;width:2px;background:#2563eb;transform-origin:top center;pointer-events:none}.clock-center{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:#2563eb;transform:translate(-50%,-50%)}.clock-display{display:flex;justify-content:center;align-items:center;gap:8px}.clock-display button{font-size:30px;padding:8px 16px}.clock-display button.active{background:#e8f0ff;color:#2563eb;border-color:#93b4ff}</style><style data-retro media="not all">.clock-trigger{min-width:85px!important;width:90px;cursor:pointer;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}.clock-trigger:hover{border-color:#800020}.clock-face{position:relative;width:280px;height:280px;max-width:100%;margin:14px auto;background:#F3E6D5;border-radius:50%}.clock-number{position:absolute;transform:translate(-50%,-50%);width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:#43282c;font:600 13px inherit;cursor:pointer}.clock-number:hover{background:#f3d9d8}.clock-number.active{background:#800020;color:#FFF9F2}.clock-hand{position:absolute;left:50%;top:50%;width:2px;background:#800020;transform-origin:top center;pointer-events:none}.clock-center{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:#800020;transform:translate(-50%,-50%)}.clock-display{display:flex;justify-content:center;align-items:center;gap:8px}.clock-display button{font-size:30px;padding:8px 16px}.clock-display button.active{background:#f3d9d8;color:#800020;border-color:#D45060}</style><style data-retro media="not all">
-body{font-family:Georgia,'Times New Roman',serif} .brand h1{font-size:28px;letter-spacing:-.7px;color:#800020}.brand p,.btn,.field,.hint,.sub,.pill,table,.notice,.action-hint,.stat span,.footer{font-family:Segoe UI,Arial,sans-serif}.panel{border-radius:8px;box-shadow:3px 4px 0 #d9c4b2}.panel h2{font-size:19px;color:#800020}.logo{border-radius:50%;font-family:Georgia,serif;outline:1px solid #800020;outline-offset:3px}.top{border-bottom:3px double #800020;padding-bottom:18px}.btn{border-radius:5px}.btn.primary:hover,.btn.dark:hover,.btn.green:hover{background:#650019;color:#FFF9F2}.btn.status.sent{border-color:#800020}.progress>div{background:#D45060}.clock-number.active{background:#800020;color:#FFF9F2}.clock-hand,.clock-center{background:#D45060}.clock-face{border:1px solid #d9c4b2}.footer{border-top:1px solid #d9c4b2;padding-top:15px}dialog{background:#FFF9F2;color:#43282c}dialog textarea,td input,td select{background:#FFF9F2;color:#43282c}input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #D45060;outline-offset:2px}tr.selected td:first-child{box-shadow:inset 3px 0 #D45060}
-</style><style>.brand .logo{border-radius:50%;overflow:hidden;flex-shrink:0;padding:0}.theme-switch{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.theme-switch button[aria-pressed="true"]{background:var(--navy);color:white;border-color:var(--navy)}</style><style>#extractRows tr.ticket-match td{background:#dcecff;color:#173d70}body.retro #extractRows tr.ticket-match td{background:#f6dce0;color:#800020}</style><style>
-#extractorView h3{margin:8px 0 4px;font-size:16px}#extractorView>p{margin:4px 0 8px;font-size:12px;color:var(--muted)}
-#secretWorkspace #extractInput,#secretWorkspace #ticketSearch{box-sizing:border-box;height:88px!important;min-height:0!important;max-height:180px;resize:vertical;padding:9px 12px;line-height:1.45;font-size:12px;overflow:auto;margin:0 0 6px}
-#secretWorkspace #ticketSearch{height:64px!important}#extractorView .field{margin:8px 0!important;gap:4px}#extractorView .actions{gap:6px}#extractorView .btn{padding:6px 10px}#extractorView #ticketMatches{margin:2px 0}#extractorView #extractScroll{max-height: min(340px,40vh)!important;border:1px solid var(--line);border-radius:9px}#extractorView #extractScroll table{min-width:650px}#extractorView #extractScroll td{padding:6px 8px}#extractorView #extractScroll th{position:sticky;top:0;z-index:1}#extractorView #extractFallback:not([hidden]){height:70px;min-height:0}#extractorView #extractStatus:empty,#extractorView #ticketMatches:empty{display:none}
-</style><style>
-#secretHome{gap:24px;padding:32px 16px;align-items:stretch}
-#secretHome .secret-orb{width:220px;height:auto;max-width:100%;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--navy);box-shadow:0 5px 18px #00000012;animation:none;transition:transform .22s ease,box-shadow .22s ease;display:flex;flex-direction:column;align-items:stretch;text-align:center;scale:1}
-#secretHome .secret-orb img{display:block;width:100%;height:190px;object-fit:cover;background:var(--line)}
-#secretHome .secret-orb span{display:block;font-size:14px;padding:16px 10px;font-weight:700}
-#secretHome .secret-orb:hover{scale:1;transform:translateY(-4px);box-shadow:0 12px 25px #00000022}
-@media(prefers-reduced-motion:reduce){#secretHome .secret-orb{transition:none}#secretHome .secret-orb:hover{transform:none}}
-</style><style>
-#secretWorkspace #secretClose,
-#secretWorkspace #secretClose:hover,
-#secretWorkspace #secretClose:active,
-#secretWorkspace:has(#secretHome:not([hidden])) #secretClose {
- background: transparent !important; border: none !important;
- border-radius: 0 !important; box-shadow: none !important;
-}
-#secretWorkspace #secretClose:hover { opacity: .6; }
-#secretWorkspace #secretClose:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HiFi Dispatch Blast</title>
+  <meta name="description" content="HiFi Dispatch Blast - kirim notifikasi kunjungan teknisi ke pelanggan dengan cepat.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
 </head>
-<body><main class="app">
-<header class="top"><div class="brand"><div class="logo"><img src="https://i.pinimg.com/736x/95/7a/3e/957a3e9c2436013d04729f56992eac90.jpg" alt="HiFi logo" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%"></div><div><h1>HiFi Dispatch Blast</h1><p>Customer visit notification · Technical Support</p></div></div><div class="theme-switch" role="group" aria-label="Tema tampilan"><button type="button" class="btn" id="themeClassic" aria-pressed="true">☀ Classic</button><button type="button" class="btn" id="themeRetro" aria-pressed="false">◈ Retro</button></div></header>
-<div class="layout"><section class="panel">
- <div class="panel-head"><div><h2>Data pelanggan</h2><p class="sub">Import Excel, isi jadwal kunjungan, lalu buat pesan otomatis.</p></div><div class="actions"><button class="btn" id="templateBtn">↓ Template Excel</button><button class="btn" id="importBtn">↑ Import Excel</button><input class="file" type="file" id="fileInput" accept=".xlsx,.xls,.csv"></div></div>
- <div class="toolbar"><div class="field"><label>TANGGAL KUNJUNGAN DEFAULT</label><input type="date" id="globalDate"></div><div class="field"><label>JAM KUNJUNGAN DEFAULT</label><div class="time-range"><input aria-label="Jam mulai" type="text" readonly class="clock-trigger" id="globalStart" value="08:00"><span>–</span><input aria-label="Jam selesai" type="text" readonly class="clock-trigger" id="globalEnd" value="12:00"><small>WIB</small></div></div><button class="btn" id="applyAll">Terapkan ke semua baris</button></div>
- <div class="table-wrap"><table><thead><tr><th>Tiket ID / FH</th><th>Nama Customer</th><th>ID Customer</th><th>No WA 1</th><th>No WA 2</th><th>Tanggal</th><th>Jam kunjungan</th><th></th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">Belum ada data. Tambahkan baris atau import file Excel.</div></div>
- <div class="bottom-tools"><div class="actions"><button class="btn" id="addRow">＋ Tambah pelanggan</button><button class="btn" id="clearRows">Kosongkan</button></div><span class="hint">Nomor WhatsApp gunakan format 628xxxxxxxxxx.</span></div>
- </section>
- <aside class="panel"><div class="panel-head"><div><h2>Preview pesan</h2><p class="sub">Pesan mengikuti data dan jam yang dipilih.</p></div><span class="pill" id="counter">0 / 0</span></div>
- <div class="stats"><div class="stat"><b id="total">0</b><span>PELANGGAN</span></div><div class="stat"><b id="ready">0</b><span>DATA SIAP</span></div><div class="stat"><b id="sent">0</b><span>DIPROSES</span></div></div>
-  <div class="field" style="margin-bottom:10px"><label>PILIH PELANGGAN</label><select id="previewSelect" style="height:38px;border:1px solid #dce4ef;border-radius:8px;padding:0 10px"></select></div>
-  <div class="field" style="margin-bottom:10px"><label>JENIS PESAN</label><select id="messageSelect" style="height:38px;border:1px solid #dce4ef;border-radius:8px;padding:0 10px"><option value="visit">Notifikasi kunjungan teknisi</option><option value="normal">Hasil pengecekan normal</option></select></div>
-  <div class="actions" style="margin-bottom:12px"><button class="btn" id="newMsg">＋ Tambah pesan</button><button class="btn" id="editMsg">Edit pesan</button><button class="btn" id="delMsg">Hapus pesan</button></div><div class="preview-box" id="preview">Tambahkan atau import data pelanggan untuk melihat preview pesan.</div>
-  <div class="preview-actions"><button class="btn" id="copyBtn" disabled>Salin pesan</button><button class="btn" id="copyDataBtn" disabled title="Salin Nama, FH ID, dan Tiket ID dipisah tab">Salin data</button><button class="btn primary" id="waBtn" disabled>Buka WhatsApp</button><button class="btn status" id="statusBtn" disabled>Belum dikirim</button></div>
-  <div class="action-hint" id="actionHint"></div>
-  <div class="copy-modal" id="copyModal" hidden><div class="copy-modal-box"><p>Clipboard diblokir browser. Teks sudah dipilih — tekan <b>Ctrl+C</b> (⌘C di Mac), lalu tutup.</p><textarea id="copyTextArea" readonly></textarea><div class="actions"><button class="btn" id="copyClose">Tutup</button></div></div></div>
- <div class="progress"><div id="progressBar"></div></div><div class="bottom-tools"><span class="hint" id="progressText">Belum ada proses pengiriman.</span><div class="actions"><button class="btn dark" id="prevBtn" disabled>← Sebelumnya</button><button class="btn dark" id="nextBtn" disabled>Berikutnya →</button></div></div>
-   <div class="notice">Klik “Buka WhatsApp” untuk membuka wa.me di tab baru (izinkan popup jika diblokir). Konfirmasi pengiriman tetap manual; klik tombol status setelah pesan terkirim.</div>
- </aside></div><div class="footer">&copy; 2026 HiFi Dispatch Blast by Nori.<br>All Rights Reserved · Data diproses di browser perangkat ini.</div></main>
-<dialog id="msgDialog"><h2>Template pesan</h2><div class="field"><label>Nama jenis pesan</label><input id="msgName"></div><p class="hint">Variabel: {nama}, {tiket}, {customer}, {fh}, {tanggal}, {jam}, {mulai}, {selesai}</p><textarea id="msgBody"></textarea><div class="actions"><button class="btn primary" id="saveMsg">Simpan</button><button class="btn" id="cancelMsg">Batal</button></div></dialog><dialog id="pasteDialog" style="border:1px solid #e3e9f2;border-radius:16px;padding:22px;width:min(760px,94vw);color:#182536"><form method="dialog"><div class="panel-head"><h2>Tambah pelanggan</h2><button class="btn" value="cancel">Tutup ×</button></div></form><p class="sub">Paste satu atau beberapa baris dari Excel (5 kolom).</p><div style="overflow:auto;margin:12px 0"><div style="display:grid;grid-template-columns:repeat(5,minmax(110px,1fr));gap:6px;font-size:11px;font-weight:700"><span>Tiket ID</span><span>Nama Customer</span><span>ID Customer</span><span>No WA 1</span><span>No WA 2</span></div><textarea id="pasteCustomers" style="width:100%;min-height:130px;margin-top:8px;border:1px solid #dce4ef;border-radius:8px;padding:10px;font:13px monospace;white-space:pre" placeholder="Paste data di sini..."></textarea></div><p class="hint">Nomor dalam notasi ilmiah akan dikonversi. Jika Excel sudah membulatkan digit, gunakan nomor asli.</p><p id="pasteError" role="alert" style="color:#b45309;font-size:12px"></p><div class="actions"><button class="btn" id="blankCustomer">Tambah baris kosong</button><button class="btn primary" id="submitCustomers">Tambahkan data</button></div></dialog>
-<dialog id="timeDialog"><h2 style="margin:0 0 8px;font-size:17px">Edit jam kunjungan</h2><p class="sub" id="timeCustomer"></p><div class="time-range" style="margin-top:16px"><input type="text" readonly class="clock-trigger" id="editStart" aria-label="Jam mulai"><span>–</span><input type="text" readonly class="clock-trigger" id="editEnd" aria-label="Jam selesai"><small>WIB</small></div><p id="timeError" style="color:#b45309;font-size:12px" role="alert"></p><div class="actions"><button class="btn" id="cancelTime">Batal</button><button class="btn primary" id="saveTime">Simpan</button></div></dialog><dialog id="clockDialog" style="width:min(360px,96vw)"><h2 id="clockTitle">Pilih jam</h2><div class="clock-display"><button class="btn" id="clockHour"></button><b>:</b><button class="btn" id="clockMinute"></button><small>WIB</small></div><p class="sub" id="clockHint" style="text-align:center"></p><div class="clock-face" id="clockFace"></div><div class="field"><label for="clockExact">Menit tepat (00–59)</label><input id="clockExact" type="number" min="0" max="59" step="1"></div><div class="actions" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="clockCancel">Batal</button><button class="btn primary" id="clockSave">Pilih</button></div></dialog><script>
-const slots={1:'08.00–12.00 WIB',2:'12.00–16.00 WIB',3:'16.00–20.00 WIB'};let data=[];let current=0;let processed=new Set();
-const $=id=>document.getElementById(id);
-const str=v=>String(v??'').trim();
-function iso(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
-function tomorrow(){let d=new Date();d.setDate(d.getDate()+1);return iso(d)}
-$('globalDate').value=tomorrow();
-function dateLabel(v){let s=str(v);let m=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);if(m)s=`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return '[Pilih tanggal]';let d=new Date(s+'T00:00:00');if(isNaN(d.getTime()))return '[Pilih tanggal]';try{return new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(d)}catch(e){return s}}
-function slotKey(v){let k=str(v);if(slots[k])return k;let sm=k.match(/slot\s*([123])/i);if(sm)return sm[1];let m=k.match(/^([123])/);if(m)return m[1];let c=k.replace(/[\s–—-]+/g,'').replace(/wib$/i,'');for(let [id,label] of Object.entries(slots)){if(label.replace(/[\s–—-]+/g,'').replace(/wib$/i,'')===c)return id}return '1'}
-const legacyTimes={1:['08:00','12:00'],2:['12:00','16:00'],3:['16:00','20:00']};
-function timeValue(v){if(typeof v==='number'&&v>=0&&v<1){let m=Math.round(v*1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}let m=str(v).match(/^(\d{1,2})[:.](\d{2})(?::\d{2})?$/);return m&&+m[1]<24&&+m[2]<60?m[1].padStart(2,'0')+':'+m[2]:''}
-function timeLabel(v){return timeValue(v).replace(':','.')||'[Pilih jam]'}
-function highlight(){document.querySelectorAll('#rows tr').forEach((tr,i)=>tr.classList.toggle('selected',i===current))}
-function normRow(r){let o=r||{};return{ticket:str(o.ticket),name:str(o.name),customer:str(o.customer),wa1:str(o.wa1),wa2:str(o.wa2),date:str(o.date)||$('globalDate').value,start:timeValue(o.start)|| (o.slot?legacyTimes[slotKey(o.slot)][0]:$('globalStart').value),end:timeValue(o.end)||(o.slot?legacyTimes[slotKey(o.slot)][1]:$('globalEnd').value)}}
-function add(item={}){data.push(normRow(item));render()}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-let editingTime=-1;
-function editTime(i){if(!data[i])return;editingTime=i;current=i;$('previewSelect').value=i;preview();$('timeCustomer').textContent=data[i].name||data[i].ticket||'Customer';$('editStart').value=data[i].start;$('editEnd').value=data[i].end;$('timeError').textContent='';$('timeDialog').showModal()}
-$('cancelTime').onclick=()=>$('timeDialog').close();
-$('saveTime').onclick=()=>{let a=$('editStart').value,b=$('editEnd').value;if(!a||!b||a>=b){$('timeError').textContent='Jam selesai harus setelah jam mulai.';return}if(data[editingTime]){data[editingTime].start=a;data[editingTime].end=b}$('timeDialog').close();render()};
-function render(){let body=$('rows');body.innerHTML='';data.forEach((r,i)=>{let tr=document.createElement('tr');tr.innerHTML=`<td><input class="ticket" data-i="${i}" data-k="ticket" value="${esc(r.ticket)}" placeholder="10007543"></td><td><input class="name" data-i="${i}" data-k="name" value="${esc(r.name)}" placeholder="Nama customer"></td><td><input data-i="${i}" data-k="customer" value="${esc(r.customer)}" placeholder="FH_1000..."></td><td><input class="phone" data-i="${i}" data-k="wa1" value="${esc(r.wa1)}" placeholder="628..."></td><td><input class="phone" data-i="${i}" data-k="wa2" value="${esc(r.wa2)}" placeholder="628..."></td><td><input class="date-cell" type="date" data-i="${i}" data-k="date" value="${esc(r.date)}"></td><td><button class="time-chip" data-time="${i}" title="Edit jam kunjungan">${esc(r.start)} – ${esc(r.end)} <span>✎</span></button></td><td><button class="delete" data-del="${i}" title="Hapus">×</button></td>`;tr.onclick=e=>{if(e.target.closest("button"))return;current=i;$("previewSelect").value=i;preview();save()};tr.onfocusin=()=>{current=i;$("previewSelect").value=i;preview()};body.appendChild(tr)});$('empty').style.display=data.length?'none':'block';body.querySelectorAll('[data-i]').forEach(el=>{let onEdit=e=>{let i=+e.target.dataset.i,k=e.target.dataset.k;data[i][k]=e.target.value;if(i===current)preview();stats();save()};el.addEventListener('input',onEdit);el.addEventListener('change',onEdit)});body.querySelectorAll('[data-time]').forEach(el=>el.onclick=()=>editTime(+el.dataset.time));body.querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>{data.splice(+el.dataset.del,1);processed=new Set([...processed].filter(n=>n!==+el.dataset.del).map(n=>n>+el.dataset.del?n-1:n));current=Math.min(current,data.length-1);render()});$('previewSelect').innerHTML=data.map((r,i)=>`<option value="${i}">${processed.has(i)?'✓ ':''}${i+1}. ${esc(r.ticket||'Tanpa tiket')} — ${esc(r.name||'Tanpa nama')}</option>`).join('');if(data.length){current=Math.max(0,Math.min(current,data.length-1));$('previewSelect').value=current}else current=0;preview();stats();save()}
-let templates=[{id:'visit',name:'Notifikasi kunjungan teknisi',body:`Pelanggan HiFi Yth. {nama} {fh}\n\nKami dari tim Technical Support HiFi ingin menginformasikan bahwa teknisi kami berencana melakukan kunjungan ke lokasi Bapak/Ibu untuk pengecekan dan penanganan kendala layanan internet.\n\nAdapun rencana kunjungan sebagai berikut:\n\nHari/Tanggal: {tanggal}\n\nEstimasi Waktu: {jam}`},{id:'normal',name:'Hasil pengecekan normal',body:`Yth. Pelanggan, \n{tiket}\t{nama}\t{customer}\n\nDengan ini kami sampaikan bahwa berdasarkan hasil pengecekan, layanan internet Bapak/Ibu dalam kondisi NORMAL.  \n\nApabila masih mengalami kendala, mohon informasikan detail kendala dan mohon bantuannya untuk dikirim sharelock dan foto rumahnya pak/bu 😊🙏🏻 `}];
-try{let t=JSON.parse(localStorage.getItem('hifi-message-templates')||'null');if(Array.isArray(t)&&t.length)templates=t}catch(e){}
-function refreshTemplates(id){$('messageSelect').innerHTML=templates.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');if(templates.some(t=>t.id===id))$('messageSelect').value=id}
-refreshTemplates('visit');let editing=null;
-function editTemplate(t){editing=t?.id||null;$('msgName').value=t?.name||'';$('msgBody').value=t?.body||'';$('msgDialog').showModal()}
-function storeTemplates(id){try{localStorage.setItem('hifi-message-templates',JSON.stringify(templates))}catch(e){alert('Template tidak dapat disimpan permanen di browser ini.')}refreshTemplates(id);preview();save()}
-$('newMsg').onclick=()=>editTemplate();$('editMsg').onclick=()=>editTemplate(templates.find(t=>t.id===$('messageSelect').value));$('cancelMsg').onclick=()=>$('msgDialog').close();$('saveMsg').onclick=()=>{let name=str($('msgName').value),body=$('msgBody').value;if(!name||!body.trim())return alert('Isi nama dan isi pesan.');let id=editing||'msg-'+Date.now();let t={id,name,body};if(editing)templates=templates.map(x=>x.id===id?t:x);else templates.push(t);$('msgDialog').close();storeTemplates(id)};$('delMsg').onclick=()=>{if(templates.length===1)return alert('Sisakan minimal satu template.');if(confirm('Hapus jenis pesan ini?')){templates=templates.filter(t=>t.id!==$('messageSelect').value);storeTemplates(templates[0].id)}};
-function message(r,key){let x=r||{},t=templates.find(t=>t.id===(key||$('messageSelect').value))||templates[0];let vals={nama:str(x.name)||'[NAMA CUSTOMER]',tiket:str(x.ticket)||'[TIKET ID]',customer:str(x.customer)||str(x.ticket)||'[ID CUSTOMER]',fh:str(x.customer)||str(x.ticket)||'[FH ID]',tanggal:dateLabel(x.date),mulai:timeLabel(x.start),selesai:timeLabel(x.end),jam:timeLabel(x.start)+'–'+timeLabel(x.end)+' WIB'};return t.body.replace(/\{(nama|tiket|customer|fh|tanggal|mulai|selesai|jam)\}/g,(_,k)=>vals[k])}
-function digits(v){return String(v||'').replace(/\D/g,'')}
-function normalizePhone(v){let d=digits(v);return d.startsWith('0')?'62'+d.slice(1):d}
-function phoneOf(r){if(!r)return '';for(let v of [r.wa1,r.wa2]){let d=normalizePhone(v);if(d.length>=9&&d.length<=15)return d}return ''}
-function valid(r){return !!(r&&str(r.ticket)&&str(r.name)&&phoneOf(r)&&dateLabel(r.date)!=='[Pilih tanggal]'&&timeValue(r.start)&&timeValue(r.end)&&r.start<r.end)}
-function waUrl(r){return `https://wa.me/${phoneOf(r)}?text=${encodeURIComponent(message(r))}`}
-function hint(t){$('actionHint').textContent=t||''}
-function copyText(text,btn){
- let ok=false;
- try{let ta=document.createElement('textarea');ta.value=text;ta.readOnly=true;ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);ok=document.execCommand('copy');ta.remove()}catch(e){}
- if(ok){copied(btn);hint('Teks berhasil disalin ke clipboard.');return}
- if(navigator.clipboard&&window.isSecureContext){
-  let done=false;hint('Menyalin…');
-  navigator.clipboard.writeText(text).then(()=>{done=true;copied(btn);hint('Teks berhasil disalin ke clipboard.')}).catch(()=>{done=true;manualCopy(text,btn)});
-  setTimeout(()=>{if(!done){done=true;manualCopy(text,btn)}},700)
- }else manualCopy(text,btn)
-}
-function manualCopy(text,btn){$('copyTextArea').value=text;$('copyModal').hidden=false;$('copyTextArea').focus();$('copyTextArea').select();hint('Clipboard diblokir browser. Teks sudah dipilih, tekan Ctrl+C.');if(btn)btn.textContent='Pilih teks ↑'}
-function copied(btn){if(!btn)return;let old=btn.dataset.label||btn.textContent;btn.dataset.label=old;btn.textContent='Tersalin ✓';setTimeout(()=>{btn.textContent=old;delete btn.dataset.label},1300)}
-function preview(){highlight();let r=data[current];hint(data.length?'':'Belum ada data. Tambah atau import pelanggan dulu.');$('preview').textContent=r?message(r):'Tambahkan atau import data pelanggan untuk melihat preview pesan.';$('copyBtn').disabled=!r;$('copyDataBtn').disabled=!r;let canWa=!!phoneOf(r);$('waBtn').disabled=!r;$('waBtn').title=canWa?waUrl(r):'Nomor WA tidak valid — isi 628... atau 08...';$('statusBtn').disabled=!r;$('statusBtn').textContent=processed.has(current)?'Sudah dikirim ✓':'Belum dikirim';$('statusBtn').classList.toggle('sent',processed.has(current));$('prevBtn').disabled=!data.length||current<=0;$('nextBtn').disabled=!data.length||current>=data.length-1;$('counter').textContent=data.length?`${current+1} / ${data.length}`:'0 / 0';}
-function stats(){let ready=data.filter(valid).length;$('total').textContent=data.length;$('ready').textContent=ready;$('sent').textContent=processed.size;$('progressBar').style.width=(data.length?processed.size/data.length*100:0)+'%';$('progressText').textContent=processed.size?`${processed.size} dari ${data.length} pelanggan ditandai sudah dikirim.`:'Belum ada proses pengiriman.'}
-function pastedPhone(v){let t=str(v);if(/^\d+(?:[.,]\d+)?e[+-]?\d+$/i.test(t)){let n=Number(t.replace(',','.'));if(Number.isSafeInteger(n)&&n>0)return String(n)}return t}
-$('addRow').onclick=()=>{$('pasteCustomers').value='';$('pasteError').textContent='';$('pasteDialog').showModal();$('pasteCustomers').focus()};
-$('blankCustomer').onclick=()=>{$('pasteDialog').close();add()};
-$('submitCustomers').onclick=()=>{let lines=$('pasteCustomers').value.split(/\r?\n/).filter(l=>l.trim());let items=[];for(let line of lines){let cells=line.includes('\t')?line.split('\t'):line.includes('|')?line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|'):[];cells=cells.map(str);if(cells.length&&cells.every(c=>/^:?-+:?$/.test(c)))continue;if(cells.length&&/^(tiket\s*id|ticket\s*id)$/i.test(cells[0]))continue;if(cells.length!==5||!cells[0]||!cells[1]){$('pasteError').textContent='Setiap baris harus berisi 5 kolom, termasuk kolom WA yang kosong.';return}items.push(normRow({ticket:cells[0],name:cells[1],customer:cells[2],wa1:pastedPhone(cells[3]),wa2:pastedPhone(cells[4])}))}if(!items.length){$('pasteError').textContent='Paste data pelanggan terlebih dahulu.';return}current=data.length;data.push(...items);$('pasteDialog').close();render()};$('clearRows').onclick=()=>{if(confirm('Hapus semua data pelanggan?')){data=[];processed.clear();render()}};
-$('applyAll').onclick=()=>{if(!$('globalStart').value||!$('globalEnd').value||$('globalStart').value>=$('globalEnd').value)return alert('Jam selesai harus setelah jam mulai.');data.forEach(r=>{r.date=$('globalDate').value;r.start=$('globalStart').value;r.end=$('globalEnd').value});render()};$('previewSelect').onchange=e=>{current=+e.target.value;preview()};$('prevBtn').onclick=()=>{current--;preview();$('previewSelect').value=current};$('nextBtn').onclick=()=>{current++;preview();$('previewSelect').value=current};
-$('messageSelect').onchange=()=>{preview();save()};
-$('copyBtn').onclick=()=>{let r=data[current];if(r)copyText(message(r),$('copyBtn'))};
-$('copyDataBtn').onclick=()=>{let r=data[current];if(r)copyText([r.name,r.customer,r.ticket].join('\t'),$('copyDataBtn'))};
-function save(){try{sessionStorage.setItem('hifi-dispatch-v2',JSON.stringify({data,current,processed:[...processed],msg:$('messageSelect').value}))}catch(e){}}
-function openWa(){
- let r=data[current];if(!r)return;
- if(!phoneOf(r)){hint('Nomor WA tidak valid. Isi WA1/WA2 dengan 628... atau 08...');return}
- let url=waUrl(r),w=null;
- try{w=window.open(url,'_blank');if(w){try{w.opener=null}catch(e){}}}catch(e){}
- save();stats();preview();
- if(w){hint('Tab WhatsApp dibuka. Klik tombol status setelah pesan terkirim.');return}
- if(confirm('Popup diblokir browser. Buka WhatsApp di tab ini?'))location.href=url;
- else hint('Popup diblokir. Izinkan popup untuk halaman ini, lalu coba lagi.')
-}
-$('waBtn').onclick=openWa;
-$('copyClose').onclick=()=>{$('copyModal').hidden=true};
-$('copyModal').onclick=e=>{if(e.target===$('copyModal'))$('copyModal').hidden=true};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('copyModal').hidden=true});
-$('statusBtn').onclick=()=>{if(!data[current])return;processed.has(current)?processed.delete(current):processed.add(current);stats();preview();save()};
-$('templateBtn').onclick=()=>{if(!window.XLSX){alert('Library Excel belum termuat. Periksa koneksi internet, lalu coba lagi.');return}let ws=XLSX.utils.aoa_to_sheet([['TIKET ID','NAMA CUSTOMER','ID CUSTOMER','NO WA 1','NO WA 2','JAM MULAI','JAM SELESAI','TANGGAL'],['DIG0035174689','Tan Khang Seng','FH_1000232493','6285850587790','6285850587790','08:00','12:00',tomorrow()]]);ws['!cols']=[{wch:20},{wch:24},{wch:20},{wch:18},{wch:18},{wch:12},{wch:12},{wch:16}];let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Dispatch');XLSX.writeFile(wb,'Template_Dispatch_Blast_HiFi.xlsx')};
-$('importBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;if(!window.XLSX){alert('Library Excel belum termuat. Periksa koneksi internet.');return}try{let wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});let rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});if(!rows.length){alert('File tidak memiliki baris data.');return}const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');const pick=(o,keys)=>{let k=Object.keys(o).find(x=>keys.includes(norm(x)));return k?o[k]:''};let imported=rows.map(o=>normRow({ticket:pick(o,['tiketid','ticketid','fhid','tiketfh']),name:pick(o,['namacustomer','customername','nama']),customer:pick(o,['idcustomer','customerid','fhcustomerid']),wa1:pick(o,['nowa1','nohp1','whatsapp1']),wa2:pick(o,['nowa2','nohp2','whatsapp2']),start:pick(o,['jammulai','start','starttime']),end:pick(o,['jamselesai','end','endtime']),slot:pick(o,['slot','waktuslot']),date:excelDate(pick(o,['tanggal','date']))||$('globalDate').value}));data=data.concat(imported);current=Math.max(0,data.length-imported.length);render();alert(`${imported.length} baris berhasil diimport.`)}catch(err){alert('Gagal membaca file. Pastikan format kolom mengikuti template.')}e.target.value=''};
-function excelDate(v){if(!v)return '';if(typeof v==='number'){let d=XLSX.SSF.parse_date_code(v);return d?`${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`:''}let s=String(v).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;let m=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:''}
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="logo" id="brandLogo" title="HiFi" role="button" tabindex="0" aria-label="Buka Secret Workspace">
+          <img src="https://i.pinimg.com/736x/95/7a/3e/957a3e9c2436013d04729f56992eac90.jpg" alt="Logo HiFi" referrerpolicy="no-referrer">
+        </div>
+        <div class="brand-text">
+          <p class="eyebrow">Technical Support Tool</p>
+          <h1>HiFi Dispatch Blast</h1>
+          <p class="subhead">Notifikasi kunjungan pelanggan, rapi dan cepat.</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="theme-switch" role="group" aria-label="Tema tampilan">
+          <button type="button" class="btn chip" id="themeClassic" aria-pressed="true"><span class="dot"></span>Classic</button>
+          <button type="button" class="btn chip" id="themeRetro" aria-pressed="false"><span class="dot"></span>Retro</button>
+        </div>
+      </div>
+    </header>
 
-let clockTarget=null, clockH=0, clockM=0, clockMode='hour';
-const padClock=n=>String(n).padStart(2,'0');
-function drawClock(){
- $('clockHour').textContent=padClock(clockH);$('clockMinute').textContent=padClock(clockM);
- $('clockHour').classList.toggle('active',clockMode==='hour');$('clockMinute').classList.toggle('active',clockMode==='minute');
- $('clockExact').value=clockM;$('clockHint').textContent=clockMode==='hour'?'Klik angka jam (00–23)':'Klik menit atau isi menit tepat';
- const face=$('clockFace');face.replaceChildren();let hour=clockMode==='hour',selected=hour?clockH:clockM;
- const radius=n=>hour&&(n===0||n>12)?75:116;
- const angle=n=>hour?n%12*30:n*6;
- let hand=document.createElement('div');hand.className='clock-hand';hand.style.height=radius(selected)+'px';hand.style.transform=`rotate(${angle(selected)+180}deg)`;face.append(hand);let center=document.createElement('div');center.className='clock-center';face.append(center);
- for(let i=0;i<(hour?24:12);i++){let n=hour?i:i*5,a=angle(n)*Math.PI/180,r=radius(n),b=document.createElement('button');b.type='button';b.className='clock-number'+(n===selected?' active':'');b.textContent=padClock(n);b.style.left=(50+Math.sin(a)*r/2.8)+'%';b.style.top=(50-Math.cos(a)*r/2.8)+'%';b.onclick=()=>{if(hour){clockH=n;clockMode='minute'}else clockM=n;drawClock()};face.append(b)}
-}
-for(const id of ['globalStart','globalEnd','editStart','editEnd']){let el=$(id);el.setAttribute('aria-haspopup','dialog');el.onclick=()=>{clockTarget=el;[clockH,clockM]=(timeValue(el.value)||'08:00').split(':').map(Number);clockMode='hour';$('clockTitle').textContent=id.endsWith('Start')?'Pilih jam mulai':'Pilih jam selesai';drawClock();$('clockDialog').showModal()};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}}}
-$('clockHour').onclick=()=>{clockMode='hour';drawClock()};$('clockMinute').onclick=()=>{clockMode='minute';drawClock()};$('clockExact').onchange=()=>{let n=$('clockExact').valueAsNumber;if(Number.isInteger(n)&&n>=0&&n<60){clockM=n;drawClock()}};
-$('clockCancel').onclick=()=>$('clockDialog').close();$('clockSave').onclick=()=>{let n=$('clockExact').valueAsNumber;if(!Number.isInteger(n)||n<0||n>59){$('clockExact').reportValidity();return}clockTarget.value=padClock(clockH)+':'+padClock(n);clockTarget.dispatchEvent(new Event('change',{bubbles:true}));$('clockDialog').close()};
+    <div class="layout">
+      <section class="panel panel-main">
+        <div class="panel-head">
+          <div>
+            <p class="panel-kicker">Langkah 1</p>
+            <h2>Data pelanggan</h2>
+            <p class="sub">Import Excel, atur jadwal kunjungan, lalu kirim pesan otomatis.</p>
+          </div>
+          <div class="actions">
+            <button class="btn" id="templateBtn" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              Template Excel
+            </button>
+            <button class="btn" id="importBtn" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 0 4 4m-4-4-4 4M5 5h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              Import Excel
+            </button>
+            <input class="file" type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+          </div>
+        </div>
 
-window.addEventListener('error',e=>hint('Error: '+e.message));
-try{let s=JSON.parse(sessionStorage.getItem('hifi-dispatch-v2')||'null');if(s&&s.msg)refreshTemplates(s.msg);if(s&&Array.isArray(s.data)){data=s.data.map(normRow);current=Math.min(Math.max(0,+s.current||0),data.length-1);processed=new Set((s.processed||[]).map(Number))}}catch(e){}
-render();
-</script><script>(function(){function theme(retro){document.querySelectorAll('style[data-classic]').forEach(s=>s.media=retro?'not all':'all');document.querySelectorAll('style[data-retro]').forEach(s=>s.media=retro?'all':'not all');document.getElementById('themeClassic').setAttribute('aria-pressed',String(!retro));document.getElementById('themeRetro').setAttribute('aria-pressed',String(retro));}document.getElementById('themeClassic').addEventListener('click',()=>theme(false));document.getElementById('themeRetro').addEventListener('click',()=>theme(true));theme(false);})();</script><style>
-#secretGate,#secretWorkspace{border:1px solid var(--line);border-radius:16px;background:var(--bg);color:inherit;padding:22px;width:min(920px,94vw);max-height:85vh;overflow:auto}#secretGate{width:min(360px,94vw)}#secretGate::backdrop,#secretWorkspace::backdrop{background:#0007}#secretWorkspace table{min-width:0;table-layout:fixed}#secretWorkspace td{vertical-align:top;padding:8px}#secretWorkspace textarea{width:100%;min-height:240px;resize:vertical;padding:10px;border:1px solid var(--line);border-radius:8px;font:13px/1.7 monospace;background:#fff;color:#26364a}#secretWorkspace .secret-results{max-height:220px;overflow:auto;overflow-wrap:anywhere}#secretWorkspace .secret-dup{background:#fbe1e5;color:#800020}#secretWorkspace .secret-ok{background:#e7f7ef;color:#14613e}#secretWorkspace .secret-results div{padding:4px 8px;margin:3px 0;border-radius:5px}#secretWorkspace h2,#secretGate h2{margin:0 0 12px}#secretGate input{width:100%;padding:10px;margin:8px 0;border:1px solid var(--line);border-radius:8px}.brand .logo{cursor:pointer}
-</style>
+        <div class="toolbar">
+          <div class="field">
+            <label for="globalDate">Tanggal kunjungan default</label>
+            <input type="date" id="globalDate">
+          </div>
+          <div class="field field-time">
+            <label>Jam kunjungan default</label>
+            <div class="time-range">
+              <input aria-label="Jam mulai" type="text" readonly class="clock-trigger" id="globalStart" value="08:00">
+              <span class="time-sep" aria-hidden="true">&ndash;</span>
+              <input aria-label="Jam selesai" type="text" readonly class="clock-trigger" id="globalEnd" value="12:00">
+              <small class="tz">WIB</small>
+            </div>
+          </div>
+          <button class="btn btn-soft" id="applyAll" type="button">Terapkan ke semua baris</button>
+        </div>
 
-<dialog id="secretWorkspace"><div class="panel-head"><h2>Secret Workspace · by Nori</h2><button class="btn" id="secretClose" aria-label="Tutup Secret Workspace" title="Tutup">×</button></div><div id="secretHome" class="secret-home"><button class="secret-orb" id="chooseChecker"><img src="https://i.pinimg.com/736x/02/46/b0/0246b0f30afe987c3a5295eece9ec3c7.jpg" alt="" referrerpolicy="no-referrer"><span>Data Checker</span></button><button class="secret-orb" id="chooseExtractor"><img src="https://i.pinimg.com/736x/8a/cc/50/8acc50508bfec91c8eef3e003bf9afeb.jpg" alt="" referrerpolicy="no-referrer"><span>Data Extractor</span></button></div><button class="btn" id="secretBack" hidden>← Kembali</button><section id="checkerView" hidden><div class="actions" style="justify-content:flex-end;margin:8px 0"><button class="btn" id="switchToExtractor">Data Extractor →</button></div><div class="field"><label for="secretDate">Tanggal</label><input type="date" id="secretDate"></div><p id="secretDateLabel"></p><table><thead><tr><th>Konfirmasi</th><th>Satset</th><th>Cek</th></tr></thead><tbody><tr><td><textarea id="secretA" aria-label="Konfirmasi" placeholder="Paste ID, satu per baris"></textarea></td><td><textarea id="secretB" aria-label="Satset" placeholder="Paste ID, satu per baris"></textarea></td><td><textarea id="secretC" aria-label="Cek" placeholder="Paste ID, satu per baris"></textarea><div class="secret-results" id="secretResults"></div></td></tr></tbody></table><p id="secretCount" aria-live="polite"></p><div class="actions"><button class="btn primary" id="secretCopy">Salin data tidak duplikat</button><button class="btn" id="secretClear">Kosongkan semua</button></div><p class="hint" id="secretFeedback" aria-live="polite"></p><textarea id="secretFallback" readonly hidden aria-label="Hasil salin"></textarea><p class="hint">Data disimpan lokal per tanggal di browser ini. Edit atau hapus ID langsung pada kolom.</p></section><section id="extractorView" hidden><div class="actions" style="justify-content:flex-end;margin:8px 0"><button class="btn" id="switchToChecker">← Data Checker</button></div><h3>Data Extractor</h3><p>Paste baris lengkap Excel, format 5 kolom, atau detail profil pelanggan.</p><textarea id="extractInput" rows="7" placeholder="Paste data di sini" style="width:100%"></textarea><div class="actions"><button class="btn primary" id="extractRun">Ambil data</button><button class="btn" id="extractCopy" disabled>Salin hasil</button><button class="btn" id="extractClear">Kosongkan</button></div><p id="extractStatus" aria-live="polite"></p><div class="field" style="margin:14px 0"><label for="ticketSearch">CARI TIKET / FH ID (bisa banyak sekaligus)</label><textarea id="ticketSearch" rows="3" placeholder="Paste tiket ID atau FH ID, satu per baris" style="width:100%"></textarea><div class="actions"><button class="btn" id="ticketReset">Reset pencarian</button><button class="btn" id="copyMatches" disabled>Salin hasil pencarian</button><label><input type="checkbox" id="autoMatch" checked> Auto copy</label></div><p id="ticketMatches" class="hint" aria-live="polite"></p></div><div class="actions" style="align-items:center;margin:10px 0"><label>Data per halaman <select id="extractSize"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></label><button class="btn" id="extractPrev">←</button><span id="extractPage"></span><button class="btn" id="extractNext">→</button></div><div style="overflow:auto;max-height:340px" id="extractScroll"><table><thead><tr><th>Tiket ID</th><th>Nama</th><th>FH ID</th><th>WA 1</th><th>WA 2</th></tr></thead><tbody id="extractRows"></tbody></table></div><textarea id="extractFallback" hidden readonly></textarea></section></dialog>
-<script>
-(function(){'use strict';const $=id=>document.getElementById(id);const workspace=$('secretWorkspace');const fields=['secretA','secretB','secretC'].map($);let clean=[];const storageKey="hifi-secret-daily-v1";let activeDate="";function loadDay(){activeDate=$("secretDate").value;let saved=[];try{saved=JSON.parse(localStorage.getItem(storageKey+":"+activeDate)||"[]")}catch(e){}fields.forEach((el,i)=>el.value=Array.isArray(saved)?String(saved[i]??""):"");update()}function saveDay(){update();if(!activeDate)return;try{localStorage.setItem(storageKey+":"+activeDate,JSON.stringify(fields.map(el=>el.value)));$("secretFeedback").textContent="Tersimpan lokal."}catch(e){$("secretFeedback").textContent="Gagal menyimpan: penyimpanan browser tidak tersedia."}}const parse=s=>s.split(/[\s,;|]+/).map(x=>x.trim()).filter(x=>x&&x!=='-'&&!/^[-:]+$/.test(x));const key=s=>s.toUpperCase();function update(){const a=new Set(parse(fields[0].value).map(key)),b=new Set(parse(fields[1].value).map(key)),seen=new Set();clean=[];let dup=0;const out=$('secretResults');out.replaceChildren();for(const id of parse(fields[2].value)){const k=key(id),where=[a.has(k)?'Konfirmasi':'',b.has(k)?'Satset':''].filter(Boolean);if(seen.has(k))where.push('Cek berulang');seen.add(k);const row=document.createElement('div');row.className=where.length?'secret-dup':'secret-ok';row.textContent=id+(where.length?' · '+where.join(', '):' · Baru');out.append(row);if(where.length)dup++;else clean.push(id)}$('secretCount').textContent=`${clean.length} data baru · ${dup} duplikat`;$('secretCopy').disabled=!clean.length;$('secretFeedback').textContent='';$('secretFallback').hidden=true;const d=$('secretDate').value;$('secretDateLabel').textContent=d?new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):''}const now=new Date();$('secretDate').value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');const logo=document.querySelector('.brand .logo');logo.addEventListener('click',()=>{update();document.getElementById("secretHome").hidden=false;document.getElementById("checkerView").hidden=true;document.getElementById("extractorView").hidden=true;document.getElementById("secretBack").hidden=true;workspace.showModal()});$('secretClose').onclick=()=>workspace.close();fields.forEach(el=>el.addEventListener('input',saveDay));$('secretDate').onchange=loadDay;$('secretClear').onclick=()=>{if(confirm('Kosongkan semua data secret pada tanggal ini?')){fields.forEach(el=>el.value='');saveDay()}};$('secretCopy').onclick=async()=>{const value=clean.join('\n');if(!value)return;try{await navigator.clipboard.writeText(value);$('secretFeedback').textContent='Data berhasil disalin.'}catch(e){const f=$('secretFallback');f.hidden=false;f.value=value;f.focus();f.select();$('secretFeedback').textContent='Tekan Ctrl+C untuk menyalin.'}};loadDay();})();
-</script><style>.secret-home{display:flex;justify-content:center;gap:30px;flex-wrap:wrap;padding:36px 0}.secret-home[hidden],#checkerView[hidden],#extractorView[hidden],#secretBack[hidden]{display:none}.secret-orb{width:155px;height:155px;border-radius:50%;border:4px double var(--blue);background:var(--navy);color:white;cursor:pointer;box-shadow:0 8px 24px #0002;animation:secretFloat 3s ease-in-out infinite;transition:scale .2s;font:inherit;font-weight:bold}.secret-orb:nth-child(2){background:var(--bg);color:var(--navy);animation-delay:-1.5s}.secret-orb span{display:block;font-size:36px}.secret-orb:hover{scale:1.08}.secret-orb:focus-visible{outline:3px solid var(--blue)}@keyframes secretFloat{50%{transform:translateY(-8px)}}@media(prefers-reduced-motion:reduce){.secret-orb{animation:none;transition:none}}</style><script>
-(function(){const $=id=>document.getElementById(id);let result=[];function view(v){$('secretHome').hidden=!!v;$('checkerView').hidden=v!=='a';$('extractorView').hidden=v!=='b';$('secretBack').hidden=!v}$('chooseChecker').onclick=()=>view('a');$('chooseExtractor').onclick=()=>view('b');$('secretBack').onclick=()=>view('');$('switchToExtractor').onclick=()=>view('b');$('switchToChecker').onclick=()=>view('a');
-function parseTable(raw){let rows=[],bad=0;for(let line of raw.split(/\r?\n/)){if(!line.trim()||/^\s*\|?[\s:|\-]+$/.test(line))continue;let cells=line.includes('\t')?line.split('\t'):line.includes('|')?line.trim().replace(/^\||\|$/g,'').split(/(?<!\\)\|/):line.trim().split(/ {2,}/);cells=cells.map(x=>x.trim());let t=cells.findIndex(x=>/^DIG\d+$/i.test(x));let f=cells.findIndex(x=>/^FH_\d+$/i.test(x));let r=null;if(cells.length===5&&t===0&&f===2)r=cells;else if(t>=0&&f>t+3){let phones=cells.slice(t+4,f).filter(x=>/^(?:\+?62\d{7,13}|0\d{8,13}|\d+[.,]\d+E\+?\d+)$/i.test(x));if(phones.length>=2)r=[cells[t],cells[t+3],cells[f],...phones.slice(-2)];}if(!r){bad++;continue}rows.push(r)}return {rows,bad}}
-function parseExtract(raw){
- raw=raw.replace(/\*\*/g,'').replace(/\u00a0/g,' ').replace(/\r\n?/g,'\n');
- if(!/^\s*Nama\s+Pelanggan\s*:/im.test(raw))return parseTable(raw);
- const rows=[];let record={},bad=0;
- function flush(){if(!Object.keys(record).length)return;if(record['nama pelanggan']&&record['billing id'])rows.push([record['tiket id']||record['ticket id']||'',record['nama pelanggan'],record['billing id'],record['selular 1']||'',record['nomor wa']||'']);else bad++;record={}}
- for(const line of raw.split('\n')){const m=line.match(/^\s*([^:]+):\s*(.*)$/);if(!m)continue;const k=m[1].trim().toLowerCase().replace(/\s+/g,' ');if((k==='no account'||k==='nama pelanggan')&&record[k])flush();record[k]=m[2].trim()}flush();return {rows,bad};}
-let page=0, matches=[], wanted=new Set(), lastCopied='';
-const serialize=rows=>rows.map(r=>r.join('\t')).join('\n');
-async function copyRows(rows){if(!rows.length)return;const t=serialize(rows);try{await navigator.clipboard.writeText(t);$('extractStatus').textContent='Data berhasil disalin.'}catch(e){const f=$('extractFallback');f.hidden=false;f.value=t;f.focus();f.select();$('extractStatus').textContent='Clipboard diblokir. Tekan Ctrl+C untuk menyalin.'}}
-function draw(){const size=Number($('extractSize').value), pages=Math.max(1,Math.ceil(result.length/size));page=Math.max(0,Math.min(page,pages-1));$('extractRows').replaceChildren();for(const r of result.slice(page*size,(page+1)*size)){const tr=document.createElement('tr');tr.classList.toggle('ticket-match',rowKeys(r).some(k=>wanted.has(k)));for(const v of r){const td=document.createElement('td');td.textContent=v;tr.append(td)}$('extractRows').append(tr)}$('extractPage').textContent=`${page+1} / ${pages} · ${result.length} data`;$('extractPrev').disabled=page===0;$('extractNext').disabled=page>=pages-1;$('extractScroll').scrollTop=0;}
-function rowKeys(r){return [r[0],r[2]].filter(Boolean).map(v=>String(v).toUpperCase())}
-function highlightTickets(auto=false){wanted=new Set(($('ticketSearch').value.toUpperCase().match(/\b(?:DIG\d+|FH_\d+)\b/g)||[]));matches=result.filter(r=>rowKeys(r).some(k=>wanted.has(k)));const found=new Set(matches.flatMap(rowKeys).filter(k=>wanted.has(k)));const missing=[...wanted].filter(id=>!found.has(id));$('ticketMatches').textContent=wanted.size?`${found.size} dari ${wanted.size} ID ditemukan`+(missing.length?' · Tidak ditemukan: '+missing.join(', '):''):'';$('copyMatches').disabled=!matches.length;if(auto&&matches.length)page=Math.floor(result.indexOf(matches[0])/Number($('extractSize').value));draw();const t=serialize(matches);if(auto&&$('autoMatch').checked&&t&&t!==lastCopied){lastCopied=t;copyRows(matches)}if(!t)lastCopied='';}
-$('ticketSearch').oninput=()=>highlightTickets(true);$('ticketReset').onclick=()=>{$('ticketSearch').value='';highlightTickets()};$('copyMatches').onclick=()=>copyRows(matches);$('extractSize').onchange=()=>{page=0;draw()};$('extractPrev').onclick=()=>{page--;draw()};$('extractNext').onclick=()=>{page++;draw()};
-function run(){const p=parseExtract($('extractInput').value);result=p.rows;page=0;lastCopied='';$('extractCopy').disabled=!result.length;$('extractFallback').hidden=true;$('extractStatus').textContent=`${result.length} data berhasil diambil · ${p.bad} baris dilewati`;highlightTickets(true)}$('extractRun').onclick=run;$('extractInput').oninput=()=>{$('extractStatus').textContent='Klik Ambil data untuk memperbarui hasil.'};$('extractClear').onclick=()=>{$('extractInput').value='';$('ticketSearch').value='';run()};$('extractCopy').onclick=()=>copyRows(result);draw();})();
-</script><style>
-#secretWorkspace:has(#secretHome:not([hidden])){background:transparent;border-color:transparent;box-shadow:none;}
-#secretWorkspace:has(#secretHome:not([hidden]))::backdrop{background:rgba(15,23,42,.48);backdrop-filter:blur(5px);}
-#secretWorkspace:has(#secretHome:not([hidden])) > .panel-head h2{color:#fff;text-shadow:0 2px 8px #0006;}
-#secretWorkspace:has(#secretHome:not([hidden])) #secretClose{background:#fff;color:#132238;border-color:transparent;}
-</style>
-<style>
-#secretWorkspace > .panel-head h2{font-weight:300;letter-spacing:.025em;}
-#secretWorkspace #secretClose{width:36px;height:36px;padding:0;display:grid;place-items:center;font-size:27px;font-weight:300;line-height:1;border:0;background:transparent;color:inherit;box-shadow:none;border-radius:50%;}
-#secretWorkspace:has(#secretHome:not([hidden])) #secretClose{background:transparent;color:#fff;}
-#secretWorkspace #secretClose:hover{background:rgba(128,128,128,.18);}
-</style></body></html>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tiket ID / FH</th>
+                <th>Nama Customer</th>
+                <th>ID Customer</th>
+                <th>No. WA 1</th>
+                <th>No. WA 2</th>
+                <th>Tanggal</th>
+                <th>Jam kunjungan</th>
+                <th class="th-del" aria-label="Hapus"></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div class="empty" id="empty">
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M8 7h8m-8 4h5m-7 8h12a2 2 0 0 0 2-2V7.5a2 2 0 0 0-.6-1.4l-2.5-2.5A2 2 0 0 0 15.5 3H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <p class="empty-title">Belum ada data pelanggan</p>
+            <p class="empty-sub">Tambah baris manual atau import file Excel untuk mulai.</p>
+          </div>
+        </div>
+
+        <div class="bottom-tools">
+          <div class="actions">
+            <button class="btn" id="addRow" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              Tambah pelanggan
+            </button>
+            <button class="btn btn-ghost" id="clearRows" type="button">Kosongkan</button>
+          </div>
+          <span class="hint">Nomor WhatsApp gunakan format <b>628xxxxxxxxxx</b>.</span>
+        </div>
+      </section>
+
+      <aside class="panel panel-side">
+        <div class="panel-head">
+          <div>
+            <p class="panel-kicker">Langkah 2</p>
+            <h2>Preview pesan</h2>
+            <p class="sub">Pesan mengikuti data dan jadwal yang dipilih.</p>
+          </div>
+          <span class="pill" id="counter">0 / 0</span>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><b id="total">0</b><span>Total</span></div>
+          <div class="stat"><b id="ready">0</b><span>Siap kirim</span></div>
+          <div class="stat"><b id="sent">0</b><span>Diproses</span></div>
+        </div>
+
+        <div class="field">
+          <label for="previewSelect">Pilih pelanggan</label>
+          <select id="previewSelect" class="select"></select>
+        </div>
+        <div class="field">
+          <label for="messageSelect">Jenis pesan</label>
+          <select id="messageSelect" class="select">
+            <option value="visit">Notifikasi kunjungan teknisi</option>
+            <option value="normal">Hasil pengecekan normal</option>
+          </select>
+        </div>
+        <div class="actions actions-tight">
+          <button class="btn btn-small" id="newMsg" type="button">+ Tambah pesan</button>
+          <button class="btn btn-small btn-ghost" id="editMsg" type="button">Edit</button>
+          <button class="btn btn-small btn-ghost danger-text" id="delMsg" type="button">Hapus</button>
+        </div>
+
+        <div class="preview-box" id="preview">Tambahkan atau import data pelanggan untuk melihat preview pesan.</div>
+
+        <div class="preview-actions">
+          <button class="btn" id="copyBtn" type="button" disabled>Salin pesan</button>
+          <button class="btn" id="copyDataBtn" type="button" disabled title="Salin Nama, ID Customer, dan Tiket ID (dipisah tab)">Salin data</button>
+          <button class="btn primary" id="waBtn" type="button" disabled>Buka WhatsApp</button>
+          <button class="btn status" id="statusBtn" type="button" disabled>Belum dikirim</button>
+        </div>
+        <p class="action-hint" id="actionHint" aria-live="polite"></p>
+
+        <div class="copy-modal" id="copyModal" hidden>
+          <div class="copy-modal-box">
+            <p>Clipboard diblokir browser. Teks sudah dipilih &mdash; tekan <b>Ctrl+C</b> (atau <b>Cmd+C</b> di Mac), lalu tutup.</p>
+            <textarea id="copyTextArea" readonly></textarea>
+            <div class="actions actions-end">
+              <button class="btn" id="copyClose" type="button">Tutup</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span class="hint" id="progressText">Belum ada proses pengiriman.</span>
+            <span class="progress-pct" id="progressPct">0%</span>
+          </div>
+          <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+        </div>
+
+        <div class="bottom-tools side-nav">
+          <div class="actions">
+            <button class="btn" id="prevBtn" type="button" disabled>&larr; Sebelumnya</button>
+            <button class="btn" id="nextBtn" type="button" disabled>Berikutnya &rarr;</button>
+          </div>
+        </div>
+
+        <p class="notice">
+          <span class="notice-dot" aria-hidden="true"></span>
+          <span>Tombol <b>Buka WhatsApp</b> membuka wa.me di tab baru. Konfirmasi pengiriman tetap manual &mdash; tandai status setelah pesan terkirim.</span>
+        </p>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <span>&copy; 2026 HiFi Dispatch Blast by Nori</span>
+      <span class="footer-sep" aria-hidden="true">&middot;</span>
+      <span>Data diproses lokal di browser perangkat ini</span>
+    </footer>
+  </main>
+
+  <!-- Dialog: template pesan -->
+  <dialog id="msgDialog" class="dialog">
+    <div class="dialog-head">
+      <div>
+        <p class="panel-kicker">Template</p>
+        <h2>Kelola pesan</h2>
+      </div>
+      <button class="btn btn-icon" id="msgCloseX" type="button" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="field">
+        <label for="msgName">Nama jenis pesan</label>
+        <input id="msgName" type="text" placeholder="Contoh: Notifikasi kunjungan">
+      </div>
+      <p class="hint">Variabel: <code>{nama}</code> <code>{tiket}</code> <code>{customer}</code> <code>{fh}</code> <code>{tanggal}</code> <code>{jam}</code> <code>{mulai}</code> <code>{selesai}</code></p>
+      <div class="field">
+        <label for="msgBody">Isi pesan</label>
+        <textarea id="msgBody" rows="10" placeholder="Tulis template pesan..."></textarea>
+      </div>
+    </div>
+    <div class="dialog-foot actions actions-end">
+      <button class="btn" id="cancelMsg" type="button">Batal</button>
+      <button class="btn primary" id="saveMsg" type="button">Simpan template</button>
+    </div>
+  </dialog>
+
+  <!-- Dialog: paste pelanggan -->
+  <dialog id="pasteDialog" class="dialog dialog-wide">
+    <div class="dialog-head">
+      <div>
+        <p class="panel-kicker">Import cepat</p>
+        <h2>Tambah pelanggan</h2>
+        <p class="sub">Tempel satu atau beberapa baris dari Excel (5 kolom).</p>
+      </div>
+      <button class="btn btn-icon" id="pasteCloseX" type="button" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="paste-cols" aria-hidden="true">
+        <span>Tiket ID</span><span>Nama Customer</span><span>ID Customer</span><span>No. WA 1</span><span>No. WA 2</span>
+      </div>
+      <textarea id="pasteCustomers" class="paste-area" rows="7" placeholder="Tempel data di sini...&#10;Contoh: DIG001234567&#9;Budi Santoso&#9;FH_1000123456&#9;6281234567890&#9;6281234567890"></textarea>
+      <p class="hint">Pisahkan kolom dengan Tab (salin langsung dari Excel). Nomor notasi ilmiah akan dikonversi otomatis.</p>
+      <p id="pasteError" class="form-error" role="alert" aria-live="polite"></p>
+    </div>
+    <div class="dialog-foot actions actions-end">
+      <button class="btn" id="blankCustomer" type="button">Tambah baris kosong</button>
+      <button class="btn primary" id="submitCustomers" type="button">Tambahkan data</button>
+    </div>
+  </dialog>
+
+  <!-- Dialog: edit jam -->
+  <dialog id="timeDialog" class="dialog dialog-small">
+    <div class="dialog-head">
+      <div>
+        <p class="panel-kicker">Jadwal</p>
+        <h2>Edit jam kunjungan</h2>
+        <p class="sub" id="timeCustomer"></p>
+      </div>
+    </div>
+    <div class="dialog-body">
+      <div class="field">
+        <label>Rentang waktu (WIB)</label>
+        <div class="time-range time-range-lg">
+          <input type="text" readonly class="clock-trigger" id="editStart" aria-label="Jam mulai">
+          <span class="time-sep" aria-hidden="true">&ndash;</span>
+          <input type="text" readonly class="clock-trigger" id="editEnd" aria-label="Jam selesai">
+          <small class="tz">WIB</small>
+        </div>
+      </div>
+      <p id="timeError" class="form-error" role="alert" aria-live="polite"></p>
+    </div>
+    <div class="dialog-foot actions actions-end">
+      <button class="btn" id="cancelTime" type="button">Batal</button>
+      <button class="btn primary" id="saveTime" type="button">Simpan</button>
+    </div>
+  </dialog>
+
+  <!-- Dialog: clock picker -->
+  <dialog id="clockDialog" class="dialog dialog-clock">
+    <div class="dialog-head">
+      <div>
+        <p class="panel-kicker">Pilih waktu</p>
+        <h2 id="clockTitle">Pilih jam</h2>
+      </div>
+    </div>
+    <div class="dialog-body clock-body">
+      <div class="clock-display">
+        <button class="btn clock-num" id="clockHour" type="button">00</button>
+        <span class="clock-colon">:</span>
+        <button class="btn clock-num" id="clockMinute" type="button">00</button>
+        <small class="tz">WIB</small>
+      </div>
+      <p class="hint clock-hint" id="clockHint">Klik angka jam (00-23)</p>
+      <div class="clock-face" id="clockFace" aria-label="Pilih waktu" role="group"></div>
+      <div class="field clock-exact-field">
+        <label for="clockExact">Menit tepat (00-59)</label>
+        <input id="clockExact" type="number" min="0" max="59" step="1">
+      </div>
+    </div>
+    <div class="dialog-foot actions actions-end">
+      <button class="btn" id="clockCancel" type="button">Batal</button>
+      <button class="btn primary" id="clockSave" type="button">Pilih</button>
+    </div>
+  </dialog>
+
+  <!-- Secret Workspace -->
+  <dialog id="secretWorkspace" class="dialog dialog-secret">
+    <div class="dialog-head">
+      <div>
+        <p class="panel-kicker">Internal</p>
+        <h2>Secret Workspace <span class="byline">by Nori</span></h2>
+      </div>
+      <button class="btn btn-icon secret-close" id="secretClose" aria-label="Tutup Secret Workspace" title="Tutup" type="button">&times;</button>
+    </div>
+
+    <div id="secretHome" class="secret-home">
+      <button class="secret-orb" id="chooseChecker" type="button">
+        <img src="https://i.pinimg.com/736x/02/46/b0/0246b0f30afe987c3a5295eece9ec3c7.jpg" alt="" referrerpolicy="no-referrer">
+        <span>Data Checker</span>
+      </button>
+      <button class="secret-orb" id="chooseExtractor" type="button">
+        <img src="https://i.pinimg.com/736x/8a/cc/50/8acc50508bfec91c8eef3e003bf9afeb.jpg" alt="" referrerpolicy="no-referrer">
+        <span>Data Extractor</span>
+      </button>
+    </div>
+
+    <button class="btn btn-ghost" id="secretBack" type="button" hidden>&larr; Kembali</button>
+
+    <section id="checkerView" class="secret-view" hidden>
+      <div class="secret-view-head">
+        <h3>Data Checker</h3>
+        <button class="btn btn-small" id="switchToExtractor" type="button">Data Extractor &rarr;</button>
+      </div>
+      <div class="field field-inline">
+        <label for="secretDate">Tanggal</label>
+        <input type="date" id="secretDate">
+        <span id="secretDateLabel" class="hint"></span>
+      </div>
+      <div class="checker-grid">
+        <div class="field">
+          <label for="secretA">Konfirmasi</label>
+          <textarea id="secretA" placeholder="Tempel ID, satu per baris"></textarea>
+        </div>
+        <div class="field">
+          <label for="secretB">Satset</label>
+          <textarea id="secretB" placeholder="Tempel ID, satu per baris"></textarea>
+        </div>
+        <div class="field">
+          <label for="secretC">Cek (hasil)</label>
+          <textarea id="secretC" placeholder="Tempel ID, satu per baris"></textarea>
+          <div class="secret-results" id="secretResults" aria-live="polite"></div>
+        </div>
+      </div>
+      <p id="secretCount" class="hint" aria-live="polite"></p>
+      <div class="actions">
+        <button class="btn primary" id="secretCopy" type="button">Salin data tidak duplikat</button>
+        <button class="btn btn-ghost" id="secretClear" type="button">Kosongkan semua</button>
+      </div>
+      <p class="hint" id="secretFeedback" aria-live="polite"></p>
+      <textarea id="secretFallback" readonly hidden aria-label="Hasil salin"></textarea>
+      <p class="hint note">Data disimpan lokal per tanggal di browser ini.</p>
+    </section>
+
+    <section id="extractorView" class="secret-view" hidden>
+      <div class="secret-view-head">
+        <h3>Data Extractor</h3>
+        <button class="btn btn-small" id="switchToChecker" type="button">&larr; Data Checker</button>
+      </div>
+      <p class="sub">Tempel baris Excel, format 5 kolom, atau detail profil pelanggan. Klik <b>Ambil data</b> untuk memproses.</p>
+      <div class="field">
+        <label for="extractInput">Sumber data</label>
+        <textarea id="extractInput" rows="6" placeholder="Tempel data di sini..."></textarea>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="extractRun" type="button">Ambil data</button>
+        <button class="btn" id="extractCopy" type="button" disabled>Salin hasil</button>
+        <button class="btn btn-ghost" id="extractClear" type="button">Kosongkan</button>
+      </div>
+      <p id="extractStatus" class="hint" aria-live="polite"></p>
+
+      <div class="field" style="margin-top:14px">
+        <label for="ticketSearch">Cari Tiket / FH ID (bisa banyak sekaligus)</label>
+        <textarea id="ticketSearch" rows="3" placeholder="Tempel Tiket ID atau FH ID, satu per baris"></textarea>
+      </div>
+      <div class="actions actions-wrap">
+        <button class="btn btn-small" id="ticketReset" type="button">Reset pencarian</button>
+        <button class="btn btn-small" id="copyMatches" type="button" disabled>Salin hasil pencarian</button>
+        <label class="check-label"><input type="checkbox" id="autoMatch" checked> Auto copy saat cocok</label>
+      </div>
+      <p id="ticketMatches" class="hint" aria-live="polite"></p>
+
+      <div class="extract-controls">
+        <label class="inline-label">Data per halaman
+          <select id="extractSize" class="select select-inline">
+            <option>10</option><option selected>25</option><option>50</option><option>100</option>
+          </select>
+        </label>
+        <div class="pager">
+          <button class="btn btn-small" id="extractPrev" type="button">&larr;</button>
+          <span id="extractPage" class="hint"></span>
+          <button class="btn btn-small" id="extractNext" type="button">&rarr;</button>
+        </div>
+      </div>
+      <div class="table-wrap extract-wrap" id="extractScroll">
+        <table class="data-table extract-table">
+          <thead><tr><th>Tiket ID</th><th>Nama</th><th>FH ID</th><th>WA 1</th><th>WA 2</th></tr></thead>
+          <tbody id="extractRows"></tbody>
+        </table>
+      </div>
+      <textarea id="extractFallback" hidden readonly aria-label="Hasil ekstrak"></textarea>
+    </section>
+  </dialog>
+</body>
+</html>
